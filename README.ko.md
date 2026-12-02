@@ -21,6 +21,21 @@ pnpm add @ilokesto/store
 
 `npm install @ilokesto/store`도 사용할 수 있습니다. ESM과 TypeScript 선언을 제공합니다.
 
+하나의 패키지에서 두 개의 공개 진입점을 제공합니다.
+
+- `@ilokesto/store`: `Store`, `createStore`, `batch` 및 코어 타입.
+- `@ilokesto/store/utils`: 스토어 조합 유틸리티 및 해당 타입.
+
+### v2에서 v3로 마이그레이션
+
+기존 루트에서 가져오던 유틸리티를 `/utils` 경로에서 가져오도록 변경하세요.
+코어 import 경로, 함수 시그니처와 런타임 동작은 유지됩니다. 추가 패키지 설치는 필요하지 않습니다.
+
+```ts
+import { createStore, batch } from '@ilokesto/store';
+import { derived, focus } from '@ilokesto/store/utils';
+```
+
 ## 빠른 시작
 
 카운터를 만들고 count 변화를 구독한 뒤 구독을 해제합니다.
@@ -70,15 +85,15 @@ unsubscribe();
 
 ## 스토어 조합
 
-| API | 용도 |
-| --- | --- |
-| `batch` | 동기 쓰기의 일반 알림을 합칩니다. 커밋 관찰자는 개별 커밋을 받습니다. |
-| `derived` | 하나 이상의 스토어에서 지연 계산되는 읽기 전용 뷰를 만듭니다. |
-| `focus` | 선택한 값을 읽거나 불변 방식으로 부모 스토어에 반영합니다. |
-| `trackedDerived` | 최상위 속성 읽기를 추적하며 중첩 값은 참조로 비교합니다. |
-| `memoizeSelector` | 크기가 제한된 입력 캐시에 selector 결과를 저장합니다. |
-| `withLifecycle` | 첫 구독에 리소스를 획득하고 마지막 구독 해제에 정리합니다. |
-| `createStoreFamily` | 키별로 스토어를 캐싱하고 명시적으로 제거·정리합니다. |
+| API | 진입점 | 용도 |
+| --- | --- | --- |
+| `batch` | `@ilokesto/store` | 동기 쓰기의 일반 알림을 합칩니다. 커밋 관찰자는 개별 커밋을 받습니다. |
+| `derived` | `@ilokesto/store/utils` | 하나 이상의 스토어에서 지연 계산되는 읽기 전용 뷰를 만듭니다. |
+| `focus` | `@ilokesto/store/utils` | 선택한 값을 읽거나 불변 방식으로 부모 스토어에 반영합니다. |
+| `trackedDerived` | `@ilokesto/store/utils` | 최상위 속성 읽기를 추적하며 중첩 값은 참조로 비교합니다. |
+| `memoizeSelector` | `@ilokesto/store/utils` | 크기가 제한된 입력 캐시에 selector 결과를 저장합니다. |
+| `withLifecycle` | `@ilokesto/store/utils` | 첫 구독에 리소스를 획득하고 마지막 구독 해제에 정리합니다. |
+| `createStoreFamily` | `@ilokesto/store/utils` | 키별로 스토어를 캐싱하고 명시적으로 제거·정리합니다. |
 
 소유한 뷰와 스토어 패밀리가 더 이상 필요하지 않으면 `dispose()`를 호출하세요.
 `Store.subscribeCommit`은 개별 커밋을 관찰하며 `Store.replaceState`는 미들웨어 없이 값을 교체합니다.
@@ -95,6 +110,11 @@ pnpm test
 ```
 
 `pnpm test`는 한 번 빌드한 뒤 `test:unit`, `test:types`, `test:tooling`을 실행합니다. 테스트는 `tests/unit`, `tests/types`, `tests/tooling`에 모여 있으며 빌드 결과는 `dist/`에 생성됩니다.
+
+`src/core`는 상태, 구독, 미들웨어, 공통 스케줄링을 담당합니다.
+`src/utils`는 코어 계약을 조합하며 코어는 유틸리티에 의존하지 않습니다.
+루트 진입점은 코어만, `src/utils/index.ts`는 유틸리티만 공개합니다.
+내부 구현 경로는 공개 패키지 하위 경로가 아닙니다.
 
 마이그레이션 이력을 보존하세요.
 PR에서는 Verify를 실행하고 main 변경 시 Changesets 릴리스 PR을 생성·갱신합니다.

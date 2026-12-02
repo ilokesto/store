@@ -1,10 +1,11 @@
 import { expectTypeOf } from "vitest";
-import { createStore, derived, memoizeSelector, trackedDerived } from "../../src/index";
+import { createStore } from "../../src/index";
+import type { ReadableStore } from "../../src/index";
+import { derived, memoizeSelector, trackedDerived } from "../../src/utils/index";
 import type {
   DisposableReadableStore,
-  ReadableStore,
   TrackedDerivedOptions,
-} from "../../src/index";
+} from "../../src/utils/index";
 
 const source = createStore({ count: 1, label: "item" });
 const tracked = trackedDerived(source, state => {

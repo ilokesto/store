@@ -1,4 +1,4 @@
-import type { Selector, SetStateAction, Snapshot, StoreApi } from "../store/types.js";
+import type { Selector, SetStateAction, Snapshot, StoreApi } from "../../core/index.js";
 
 type ParentUpdate<State> = {
   readonly receiver: object;

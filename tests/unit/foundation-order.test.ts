@@ -1,5 +1,6 @@
 import { expect, it } from "vitest";
-import { createStore, derived } from "../../src/index";
+import { createStore } from "../../src/index";
+import { derived } from "../../src/utils/index";
 
 it("derived: callback writes an independent store -> ordinary middleware delivery stays synchronous", () => {
   const input = createStore(0);

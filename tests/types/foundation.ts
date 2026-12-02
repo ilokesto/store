@@ -1,6 +1,8 @@
 import { expectTypeOf } from "vitest";
-import { batch, createStore, derived, memoizeSelector, withLifecycle } from "../../src/index";
-import type { DisposableReadableStore, ReadableStore } from "../../src/index";
+import { batch, createStore } from "../../src/index";
+import type { ReadableStore } from "../../src/index";
+import { derived, memoizeSelector, withLifecycle } from "../../src/utils/index";
+import type { DisposableReadableStore } from "../../src/utils/index";
 
 const count = createStore(1);
 const label = createStore({ label: "item" });

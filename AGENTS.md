@@ -10,6 +10,11 @@ Use Node 24.22.1 and pnpm 12.25.1 from this repository root.
 - Preserve JSDoc in emitted declarations; source documentation changes must not
   change runtime behavior or public signatures.
 - Source lives in `src/`; tests live in `tests/unit`, `tests/types`, and `tests/tooling`.
+- Every directory in `src/` owns an `index.ts` with explicit named exports.
+  Cross-directory imports and re-exports use the destination directory's
+  `index.js`; same-directory implementation imports use direct file paths to
+  avoid circular barrel imports. Core must not depend on utils.
+  Internal directory APIs are not additional npm package entry points.
 - Maintain installation, basic usage, and limitations in `README.md` and
   `README.ko.md`. There is no official documentation website.
 - Keep version, exports, runtime behavior, and migration history intact.

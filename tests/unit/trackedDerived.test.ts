@@ -1,12 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
+import { batch, createStore } from "../../src/index";
 import {
-  batch,
-  createStore,
   derived,
   memoizeSelector,
   trackedDerived,
   withLifecycle,
-} from "../../src/index";
+} from "../../src/utils/index";
 import type { ReadableStore } from "../../src/index";
 
 describe("trackedDerived", () => {

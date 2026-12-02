@@ -21,6 +21,21 @@ pnpm add @ilokesto/store
 
 Or use `npm install @ilokesto/store`. The package ships ESM and TypeScript declarations.
 
+One package provides two public entry points:
+
+- `@ilokesto/store`: `Store`, `createStore`, `batch`, and core types.
+- `@ilokesto/store/utils`: store composition utilities and their types.
+
+### Migrating from v2 to v3
+
+Move utility imports from the package root to `/utils`. Core imports, function
+signatures, and runtime behavior are unchanged. No additional package is needed.
+
+```ts
+import { createStore, batch } from '@ilokesto/store';
+import { derived, focus } from '@ilokesto/store/utils';
+```
+
 ## Quick start
 
 Create a counter, observe its count, then release the subscription:
@@ -70,15 +85,15 @@ for the current delivery to finish. Unsubscribing takes effect immediately.
 
 ## Composing stores
 
-| API | Purpose |
-| --- | --- |
-| `batch` | Coalesce ordinary notifications during synchronous writes; commit observers still receive each commit. |
-| `derived` | Compute a lazy readable from one or more stores. |
-| `focus` | Select a readable view, optionally with immutable write-back. |
-| `trackedDerived` | Track shallow root-property reads; nested values are compared by identity. |
-| `memoizeSelector` | Cache selector results with a bounded input cache. |
-| `withLifecycle` | Acquire resources on the first subscription and release them after the last. |
-| `createStoreFamily` | Cache stores by key with explicit removal and disposal. |
+| API | Entry point | Purpose |
+| --- | --- | --- |
+| `batch` | `@ilokesto/store` | Coalesce ordinary notifications during synchronous writes; commit observers still receive each commit. |
+| `derived` | `@ilokesto/store/utils` | Compute a lazy readable from one or more stores. |
+| `focus` | `@ilokesto/store/utils` | Select a readable view, optionally with immutable write-back. |
+| `trackedDerived` | `@ilokesto/store/utils` | Track shallow root-property reads; nested values are compared by identity. |
+| `memoizeSelector` | `@ilokesto/store/utils` | Cache selector results with a bounded input cache. |
+| `withLifecycle` | `@ilokesto/store/utils` | Acquire resources on the first subscription and release them after the last. |
+| `createStoreFamily` | `@ilokesto/store/utils` | Cache stores by key with explicit removal and disposal. |
 
 Dispose owned views and store families when they are no longer needed.
 `Store.subscribeCommit` observes individual commits, and `Store.replaceState`
@@ -96,6 +111,11 @@ pnpm test
 ```
 
 `pnpm test` builds once and runs `test:unit`, `test:types`, and `test:tooling`. Tests live under `tests/unit`, `tests/types`, and `tests/tooling`. Build output goes to `dist/`.
+
+`src/core` owns state, subscriptions, middleware, and shared scheduling.
+`src/utils` composes those contracts; core never imports utilities. The root
+entry point exposes core only, and `src/utils/index.ts` exposes utilities.
+Implementation paths are not public package subpaths.
 
 Keep migration history intact. Pull requests run Verify; main updates create or
 refresh the Changesets release PR. Merging

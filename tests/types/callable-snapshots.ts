@@ -1,12 +1,12 @@
 import { expectTypeOf } from "vitest";
+import { createStore } from "../../src/index";
 import {
-  createStore,
   derived,
   focus,
   memoizeSelector,
   trackedDerived,
   withLifecycle,
-} from "../../src/index";
+} from "../../src/utils/index";
 import type { ReadableStore } from "../../src/index";
 
 type Callback = (value: number) => string;

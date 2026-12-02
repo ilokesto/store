@@ -1,6 +1,8 @@
 import { expectTypeOf } from "vitest";
-import { createStore, createStoreFamily, focus } from "../../src/index";
-import type { DisposableReadableStore, ReadableStore, StoreFamily, WritableFocus } from "../../src/index";
+import { createStore } from "../../src/index";
+import type { ReadableStore } from "../../src/index";
+import { createStoreFamily, focus } from "../../src/utils/index";
+import type { DisposableReadableStore, StoreFamily, WritableFocus } from "../../src/utils/index";
 
 const parent = createStore({ user: { name: "Ada" }, count: 1 });
 const name = focus(parent, state => {

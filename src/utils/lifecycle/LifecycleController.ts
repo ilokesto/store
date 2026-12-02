@@ -1,4 +1,4 @@
-import type { Unsubscribe } from "../store/types.js";
+import type { Unsubscribe } from "../../core/index.js";
 
 /** Registers owned cleanup, including resources acquired before startup fails. */
 export interface LifecycleScope {

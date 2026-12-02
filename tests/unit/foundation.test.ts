@@ -1,12 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
+import { batch, createStore } from "../../src/index";
+import type { ReadableStore, Unsubscribe } from "../../src/index";
 import {
-  batch,
-  createStore,
   derived,
   memoizeSelector,
   withLifecycle,
-} from "../../src/index";
-import type { DisposableReadableStore, ReadableStore, Unsubscribe } from "../../src/index";
+} from "../../src/utils/index";
+import type { DisposableReadableStore } from "../../src/utils/index";
 
 describe("batch", () => {
   it("batch: nested writes -> immediate reads and one final ordinary delivery", () => {

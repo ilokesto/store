@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
-import { batch, createStore, createStoreFamily, focus, withLifecycle } from "../../src/index";
-import type { Middleware, ReadableStore, StoreFamily } from "../../src/index";
+import { batch, createStore } from "../../src/index";
+import type { Middleware, ReadableStore } from "../../src/index";
+import { createStoreFamily, focus, withLifecycle } from "../../src/utils/index";
+import type { StoreFamily } from "../../src/utils/index";
 
 describe("focus", () => {
   it("focus: nested immutable writes -> parent middleware and untouched references are preserved", () => {

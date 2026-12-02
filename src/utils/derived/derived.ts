@@ -1,6 +1,6 @@
-import { withLifecycle } from "../lifecycle/withLifecycle.js";
-import type { DisposableReadableStore } from "../lifecycle/withLifecycle.js";
-import type { ReadableStore, Snapshot } from "../store/types.js";
+import { withLifecycle } from "../lifecycle/index.js";
+import type { DisposableReadableStore } from "../lifecycle/index.js";
+import type { ReadableStore, Snapshot } from "../../core/index.js";
 import { DerivedConnection } from "./DerivedConnection.js";
 import { DerivedState } from "./DerivedState.js";
 import type { DerivedOptions, DerivedSource } from "./DerivedState.js";
