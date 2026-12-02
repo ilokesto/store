@@ -120,6 +120,9 @@ export function createStoreFamily<Key, Instance extends FamilyStore>(
           }
           throw new AggregateError(errors, "Store family creation failed");
         }
+        if (disposed) {
+          throw new Error("Store family is disposed");
+        }
         return instance;
       } finally {
         creating.delete(key);

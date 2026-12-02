@@ -360,4 +360,18 @@ describe("createStoreFamily", () => {
     expect(family.size).toBe(0);
     expect(() => family.get("one")).toThrow();
   });
+
+  it("createStoreFamily: onCreate disposes its family -> lookup cannot return a disposed instance", () => {
+    const cleanup = vi.fn();
+    const family: StoreFamily<string, ReadableStore<string> & { dispose(): void }> =
+      createStoreFamily((key: string) => ({
+        ...withLifecycle(createStore(key), () => undefined),
+        dispose: cleanup,
+      }), { onCreate: () => family.dispose() });
+
+    expect(() => family.get("one")).toThrow("disposed");
+
+    expect(cleanup).toHaveBeenCalledTimes(1);
+    expect(family.size).toBe(0);
+  });
 });

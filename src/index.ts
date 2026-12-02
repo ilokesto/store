@@ -405,12 +405,7 @@ export class Store<T> implements StoreApi<T> {
       return this.cachedRunner;
     }
 
-    if (this.middlewares.length === 0) {
-      this.cachedRunner = (state) => this.applyState(state);
-      return this.cachedRunner;
-    }
-
-    this.cachedRunner = [...this.middlewares].reduceRight<
+    this.cachedRunner = this.middlewares.reduceRight<
       Dispatch<SetStateAction<T>>
     >(
       (next, middleware) => {
