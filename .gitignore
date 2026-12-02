@@ -22,6 +22,7 @@ node_modules/
 *.tgz
 OWNERSHIP.json
 artifacts/
+.omo/
 
 # debug
 npm-debug.log*
