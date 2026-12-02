@@ -1,4 +1,4 @@
-import type { ReadableStore } from "./index.js";
+import type { ReadableStore } from "../store/types.js";
 
 type FamilyStore = ReadableStore<NonNullable<unknown> | null | undefined>;
 
