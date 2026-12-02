@@ -1,12 +1,8 @@
-import {
-  deferNotification,
-  getBatchSequence,
-  hasDeferredNotifications,
-  NotificationError,
-  runNotifications,
-} from "../batch/batch.js";
+import { MiddlewarePipeline } from "./MiddlewarePipeline.js";
+import { NotificationDispatcher } from "./NotificationDispatcher.js";
+import { StateContainer } from "./StateContainer.js";
+import { SubscriptionRegistry } from "./SubscriptionRegistry.js";
 import type {
-  Dispatch,
   EqualityFn,
   Listener,
   Middleware,
@@ -18,30 +14,6 @@ import type {
   StoreCommit,
   Unsubscribe,
 } from "./types.js";
-
-type Subscription<T> = {
-  active: boolean;
-  readonly notify: (state: Snapshot<T>) => void;
-};
-
-type Notification<T> = {
-  readonly state: T;
-  readonly subscriptions: readonly Subscription<T>[];
-  readonly commit: StoreCommit<T>;
-  readonly observers: readonly CommitSubscription<T>[];
-  readonly batchSequence: number | undefined;
-};
-
-type BatchedNotification<T> = {
-  state: T;
-  readonly subscriptions: Set<Subscription<T>>;
-  readonly batchSequence?: number;
-};
-
-type CommitSubscription<T> = {
-  active: boolean;
-  readonly notify: (commit: StoreCommit<T>) => void;
-};
 
 /**
  * @description Framework-neutral state container with synchronous commits and FIFO delivery.
@@ -61,15 +33,10 @@ type CommitSubscription<T> = {
  * unsubscribe();
  */
 export class Store<T> implements StoreApi<T> {
-  private state: T;
-  private readonly subscriptions = new Set<Subscription<T>>();
-  private readonly notifications: Notification<T>[] = [];
-  private notifying = false;
-  private readonly middlewares: Middleware<T>[] = [];
-  private cachedRunner: Dispatch<SetStateAction<T>> | null = null;
-  private sequence = 0;
-  private readonly commitObservers = new Set<CommitSubscription<T>>();
-  private batchedNotification: BatchedNotification<T> | undefined;
+  private readonly state: StateContainer<T>;
+  private readonly subscriptions = new SubscriptionRegistry<T>(() => this.state.getState());
+  private readonly notifications = new NotificationDispatcher<T>();
+  private readonly middlewares = new MiddlewarePipeline<T>(action => this.applyState(action));
 
   /**
    * @description Stores the initial value as-is, including callable values.
@@ -77,8 +44,8 @@ export class Store<T> implements StoreApi<T> {
    * @example
    * const store = new Store(() => "initial");
    */
-  constructor(private readonly initialState: T) {
-    this.state = initialState;
+  constructor(initialState: T) {
+    this.state = new StateContainer(initialState);
   }
 
   /**
@@ -88,7 +55,7 @@ export class Store<T> implements StoreApi<T> {
    * const count = createStore(1).getState();
    */
   getState(): Snapshot<T> {
-    return this.state as Snapshot<T>;
+    return this.state.getState();
   }
 
   /**
@@ -100,7 +67,7 @@ export class Store<T> implements StoreApi<T> {
    * const initial = store.getInitialState(); // 1
    */
   getInitialState(): Snapshot<T> {
-    return this.initialState as Snapshot<T>;
+    return this.state.getInitialState();
   }
 
   /**
@@ -110,7 +77,7 @@ export class Store<T> implements StoreApi<T> {
    * const before = store.getCommitSequence();
    */
   getCommitSequence(): number {
-    return this.sequence;
+    return this.state.getCommitSequence();
   }
 
   /**
@@ -122,12 +89,7 @@ export class Store<T> implements StoreApi<T> {
    * const stop = store.subscribeCommit(({ state, sequence }) => save(state, sequence));
    */
   subscribeCommit(listener: (commit: StoreCommit<T>) => void): Unsubscribe {
-    const observer = { active: true, notify: listener };
-    this.commitObservers.add(observer);
-    return () => {
-      observer.active = false;
-      this.commitObservers.delete(observer);
-    };
+    return this.subscriptions.subscribeCommit(listener);
   }
 
   /**
@@ -152,7 +114,7 @@ export class Store<T> implements StoreApi<T> {
    * store.setState(previous => previous + 1);
    */
   setState(nextState: SetStateAction<T>): void {
-    this.getRunner()(nextState);
+    this.middlewares.dispatch(nextState);
   }
 
   /**
@@ -186,7 +148,6 @@ export class Store<T> implements StoreApi<T> {
    */
   pushMiddleware(middleware: Middleware<T>): void {
     this.middlewares.push(middleware);
-    this.cachedRunner = null;
   }
 
   /**
@@ -197,7 +158,6 @@ export class Store<T> implements StoreApi<T> {
    */
   unshiftMiddleware(middleware: Middleware<T>): void {
     this.middlewares.unshift(middleware);
-    this.cachedRunner = null;
   }
 
   /**
@@ -211,7 +171,7 @@ export class Store<T> implements StoreApi<T> {
    * unsubscribe();
    */
   subscribe(listener: Listener): () => void {
-    return this.addSubscription(() => listener());
+    return this.subscriptions.subscribe(listener);
   }
 
   /**
@@ -235,144 +195,13 @@ export class Store<T> implements StoreApi<T> {
     listener: SelectorListener<Selection>,
     equalityFn: EqualityFn<Selection> = Object.is
   ): () => void {
-    let previousSelection = selector(this.state as Snapshot<T>);
-    const selectorListener = (state: Snapshot<T>) => {
-      const nextSelection = selector(state);
-
-      if (equalityFn(previousSelection, nextSelection)) {
-        return;
-      }
-
-      const currentPreviousSelection = previousSelection;
-      previousSelection = nextSelection;
-      listener(nextSelection, currentPreviousSelection);
-    };
-
-    return this.addSubscription(selectorListener);
-  }
-
-  private addSubscription(notify: (state: Snapshot<T>) => void): Unsubscribe {
-    const subscription: Subscription<T> = { active: true, notify };
-    this.subscriptions.add(subscription);
-    return () => {
-      subscription.active = false;
-      this.subscriptions.delete(subscription);
-    };
-  }
-
-  private getRunner(): Dispatch<SetStateAction<T>> {
-    if (this.cachedRunner !== null) {
-      return this.cachedRunner;
-    }
-
-    this.cachedRunner = this.middlewares.reduceRight<
-      Dispatch<SetStateAction<T>>
-    >(
-      (next, middleware) => {
-        return (state: SetStateAction<T>) => middleware(state, next);
-      },
-      (state: SetStateAction<T>) => this.applyState(state)
-    );
-
-    return this.cachedRunner;
+    return this.subscriptions.subscribeSelector(selector, listener, equalityFn);
   }
 
   private applyState(nextState: SetStateAction<T>, source?: unknown): void {
-    const prevState = this.state;
-    const resolvedState =
-      typeof nextState === "function"
-        ? (nextState as (prevState: T) => T)(prevState)
-        : nextState;
-
-    if (Object.is(prevState, resolvedState)) {
-      return;
-    }
-
-    this.state = resolvedState;
-    this.notifications.push({
-      state: resolvedState,
-      subscriptions: [...this.subscriptions],
-      commit: {
-        state: resolvedState as Snapshot<T>,
-        previousState: prevState as Snapshot<T>,
-        sequence: ++this.sequence,
-        source,
-      },
-      observers: [...this.commitObservers],
-      batchSequence: getBatchSequence(),
-    });
-    this.flushNotifications();
-  }
-
-  private flushNotifications(initial?: BatchedNotification<T>): void {
-    if (this.notifying) return;
-
-    runNotifications(() => this.deliverNotifications(initial));
-  }
-
-  private deliverNotifications(initial?: BatchedNotification<T>): void {
-    this.notifying = true;
-    const errors: unknown[] = [];
-    const deliver = (state: T, subscriptions: Iterable<Subscription<T>>) => {
-      for (const subscription of subscriptions) {
-        if (!subscription.active) continue;
-        try {
-          subscription.notify(state as Snapshot<T>);
-        } catch (error) {
-          errors.push(error);
-        }
-      }
-    };
-    try {
-      if (initial !== undefined) {
-        deliver(initial.state, initial.subscriptions);
-      }
-      // Reentrant commits append to this queue; they never recurse into delivery.
-      for (const notification of this.notifications) {
-        for (const observer of notification.observers) {
-          if (!observer.active) continue;
-          try {
-            observer.notify(notification.commit);
-          } catch (error) {
-            errors.push(error);
-          }
-        }
-        if (notification.batchSequence !== undefined) {
-          if (this.batchedNotification?.batchSequence !== notification.batchSequence) {
-            const pending: BatchedNotification<T> = {
-              state: notification.state,
-              subscriptions: new Set(),
-              batchSequence: notification.batchSequence,
-            };
-            this.batchedNotification = pending;
-            deferNotification(() => {
-              if (this.batchedNotification === pending) {
-                this.batchedNotification = undefined;
-              }
-              this.flushNotifications(pending);
-            });
-          }
-          this.batchedNotification.state = notification.state;
-          for (const subscription of notification.subscriptions) {
-            this.batchedNotification.subscriptions.add(subscription);
-          }
-        } else if (hasDeferredNotifications()) {
-          // An intervening non-batched commit must not overtake a queued batch.
-          this.batchedNotification = undefined;
-          deferNotification(() => this.flushNotifications({
-            state: notification.state,
-            subscriptions: new Set(notification.subscriptions),
-          }));
-        } else {
-          deliver(notification.state, notification.subscriptions);
-        }
-      }
-    } finally {
-      this.notifications.length = 0;
-      this.notifying = false;
-    }
-    if (errors.length > 0) {
-      throw new NotificationError(errors, "Store notification failed");
+    const commit = this.state.commit(nextState, source);
+    if (commit !== undefined) {
+      this.notifications.enqueue(commit, this.subscriptions.capture());
     }
   }
 }
