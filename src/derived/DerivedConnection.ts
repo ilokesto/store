@@ -1,0 +1,96 @@
+import { cancelComputation, scheduleComputation } from "../batch/batch.js";
+import type { LifecycleScope } from "../lifecycle/LifecycleController.js";
+import { Store } from "../store/Store.js";
+import type { Unsubscribe } from "../store/types.js";
+import type { DerivedSource, DerivedState } from "./DerivedState.js";
+
+/**
+ * @description Connects a derived view's output store to its sources for one activation at a time.
+ * @example
+ * const connection = new DerivedConnection([price, quantity], state);
+ */
+export class DerivedConnection<Selection> {
+  private connected = false;
+  private output: Store<Selection> | undefined;
+
+  /**
+   * @description Prepares lazy publication without opening upstream subscriptions.
+   * @param {readonly DerivedSource[]} inputs - Ordered sources, with repeated sources connected only once.
+   * @param {DerivedState<Selection>} state - Calculation shared between direct reads and publication.
+   * @example
+   * const connection = new DerivedConnection([count], state);
+   */
+  constructor(
+    private readonly inputs: readonly DerivedSource[],
+    private readonly state: DerivedState<Selection>
+  ) {}
+
+  /**
+   * @description Provides the subscription target, refreshing it before a disconnected registration.
+   * @returns {Store<Selection>} Output store shared by the view's registrations.
+   * @example
+   * const stop = connection.getOutput().subscribe(render);
+   */
+  getOutput(): Store<Selection> {
+    if (this.output === undefined) {
+      this.output = new Store<Selection>(this.state.getState());
+    } else if (!this.connected) {
+      this.output.replaceState(this.state.getState());
+    }
+    return this.output;
+  }
+
+  /**
+   * @description Acquires one subscription per unique source and registers rollback before acquisition.
+   * @param {LifecycleScope} scope - Activation that releases the subscriptions on failure or shutdown.
+   * @param {(cleanup: Unsubscribe) => void} scope.onCleanup - Registers reverse-order cleanup.
+   * @example
+   * const live = withLifecycle(readable, scope => connection.connect(scope));
+   */
+  connect({ onCleanup }: LifecycleScope): void {
+    const stops: Unsubscribe[] = [];
+    this.connected = true;
+    onCleanup(() => {
+      // A source cleanup may write another input before its subscription is removed.
+      this.connected = false;
+      cancelComputation(this.publish);
+      const errors: unknown[] = [];
+      for (const stop of stops.reverse()) {
+        try {
+          stop();
+        } catch (error) {
+          errors.push(error);
+        }
+      }
+      if (errors.length > 0) {
+        throw new AggregateError(errors, "Derived source cleanup failed");
+      }
+    });
+    for (const input of new Set(this.inputs)) {
+      stops.push(input.subscribe(this.invalidate));
+    }
+    this.invalidate();
+  }
+
+  /**
+   * @description Releases the output store after terminal disposal, even if disconnection failed.
+   * @example
+   * connection.clearOutput();
+   */
+  clearOutput(): void {
+    this.output = undefined;
+  }
+
+  private readonly publish = () => {
+    if (this.connected) {
+      const next = this.state.getState();
+      this.output?.replaceState(next);
+    }
+  };
+
+  private readonly invalidate = () => {
+    if (this.connected) {
+      scheduleComputation(this.publish);
+    }
+  };
+}
