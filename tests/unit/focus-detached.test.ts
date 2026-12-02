@@ -1,5 +1,6 @@
 import { expect, it } from "vitest";
-import { createStore, focus } from "../../src/index";
+import { createStore } from "../../src/index";
+import { focus } from "../../src/utils/index";
 
 it("focus: detached writable methods -> write through the parent until detached disposal", () => {
   const parent = createStore({ count: 1 });

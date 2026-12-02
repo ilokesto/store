@@ -4,7 +4,7 @@ import {
   hasDeferredNotifications,
   NotificationError,
   runNotifications,
-} from "../batch/batch.js";
+} from "./scheduling/index.js";
 import type { Registration, SubscriptionTargets } from "./SubscriptionRegistry.js";
 import type { Snapshot, StoreCommit } from "./types.js";
 

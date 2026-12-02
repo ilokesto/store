@@ -1,4 +1,4 @@
-import type { ReadableStore } from "../store/types.js";
+import type { ReadableStore } from "../../core/index.js";
 import { LifecycleController } from "./LifecycleController.js";
 import type { LifecycleStart } from "./LifecycleController.js";
 

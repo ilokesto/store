@@ -1,5 +1,14 @@
+export { Store, createStore, batch } from "@ilokesto/store";
+export {
+  derived,
+  focus,
+  createStoreFamily,
+  memoizeSelector,
+  trackedDerived,
+  withLifecycle,
+} from "@ilokesto/store/utils";
+
 export type {
-  Store,
   Listener,
   Unsubscribe,
   Dispatch,
@@ -12,6 +21,9 @@ export type {
   ReadableStore,
   StoreApi,
   StoreCommit,
+} from "@ilokesto/store";
+
+export type {
   DerivedOptions,
   SourceValues,
   WritableFocus,
@@ -23,4 +35,4 @@ export type {
   DisposableReadableStore,
   LifecycleScope,
   LifecycleStart,
-} from "@ilokesto/store";
+} from "@ilokesto/store/utils";

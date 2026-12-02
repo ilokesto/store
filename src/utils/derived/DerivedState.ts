@@ -1,6 +1,6 @@
-import { memoizeSelector } from "../selector/memoizeSelector.js";
-import type { MemoizedSelector } from "../selector/memoizeSelector.js";
-import type { EqualityFn, ReadableStore, Snapshot } from "../store/types.js";
+import { memoizeSelector } from "../selector/index.js";
+import type { MemoizedSelector } from "../selector/index.js";
+import type { EqualityFn, ReadableStore, Snapshot } from "../../core/index.js";
 
 // Readonly<unknown> does not retain nullish snapshots in a mapped-type bound.
 export type DerivedSource = ReadableStore<NonNullable<unknown> | null | undefined>;

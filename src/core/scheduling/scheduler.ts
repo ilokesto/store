@@ -129,20 +129,13 @@ export function runNotifications(notify: () => void): void {
 }
 
 /**
- * @description Coalesces ordinary notifications until the outermost synchronous callback ends.
- * Writes and commit observers remain immediate; errors never roll state back.
- * Promise-returning callbacks are rejected by the type contract. Async work after
- * a callback returns is outside the batch.
+ * @description Runs a synchronous batch and drains the shared scheduler at the outermost boundary.
  * @param {() => Result} callback - Synchronous work whose writes share deferred delivery.
  * @returns {Result} Callback result after deferred notifications finish.
  * @example
- * batch(() => { first.set(1); second.set(2); });
+ * runBatch(() => { first.set(1); second.set(2); });
  */
-export function batch<Result>(
-  callback: () => Result & (
-    Extract<Result, PromiseLike<unknown>> extends never ? unknown : never
-  )
-): Result {
+export function runBatch<Result>(callback: () => Result): Result {
   let result: Result | undefined;
   let failed = false;
   let failure: unknown;

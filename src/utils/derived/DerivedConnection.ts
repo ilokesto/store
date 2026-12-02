@@ -1,7 +1,7 @@
-import { cancelComputation, scheduleComputation } from "../batch/batch.js";
-import type { LifecycleScope } from "../lifecycle/LifecycleController.js";
-import { Store } from "../store/Store.js";
-import type { Unsubscribe } from "../store/types.js";
+import { cancelComputation, scheduleComputation } from "../../core/scheduling/index.js";
+import type { LifecycleScope } from "../lifecycle/index.js";
+import { Store } from "../../core/index.js";
+import type { Unsubscribe } from "../../core/index.js";
 import type { DerivedSource, DerivedState } from "./DerivedState.js";
 
 /**
