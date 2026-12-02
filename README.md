@@ -68,10 +68,26 @@ failures are collected into an `AggregateError` after delivery; committed state 
 not rolled back. Reentrant writes commit immediately; their notifications wait
 for the current delivery to finish. Unsubscribing takes effect immediately.
 
+## Composing stores
+
+| API | Purpose |
+| --- | --- |
+| `batch` | Coalesce ordinary notifications during synchronous writes; commit observers still receive each commit. |
+| `derived` | Compute a lazy readable from one or more stores. |
+| `focus` | Select a readable view, optionally with immutable write-back. |
+| `trackedDerived` | Track shallow root-property reads; nested values are compared by identity. |
+| `memoizeSelector` | Cache selector results with a bounded input cache. |
+| `withLifecycle` | Acquire resources on the first subscription and release them after the last. |
+| `createStoreFamily` | Cache stores by key with explicit removal and disposal. |
+
+Dispose owned views and store families when they are no longer needed.
+`Store.subscribeCommit` observes individual commits, and `Store.replaceState`
+replaces a value without middleware.
+
 <details>
 <summary>Development</summary>
 
-Use Node 24.22.1 and pnpm 10.17.1. Run these commands from this repository root:
+Use Node 24.22.1 and pnpm 12.25.1. Run these commands from this repository root:
 
 ```sh
 pnpm install --frozen-lockfile

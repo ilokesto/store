@@ -1,12 +1,9 @@
-import assert from 'node:assert/strict';
+import { equal, ok as invariant } from 'node:assert/strict';
 import path from 'node:path';
 import { gunzipSync } from 'node:zlib';
 
-const invariant = (condition, message) => assert.ok(condition, message);
-const equal = (actual, expected, label) => assert.equal(actual, expected, label);
 function safePath(value) {
   invariant(typeof value === 'string' && value.length > 0 && !value.includes('\\') && !value.includes('\0') && !path.posix.isAbsolute(value) && value.split('/').every(part => part && part !== '.' && part !== '..'), `unsafe path ${JSON.stringify(value)}`);
-  return value;
 }
 
 // Read, never extract, npm tarballs. Reject links, traversal, duplicates, and

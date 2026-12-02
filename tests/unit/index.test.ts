@@ -245,7 +245,7 @@ describe("Store", () => {
   });
 
   describe("middleware + subscribe interaction", () => {
-    it("notifies after middleware chain completes", () => {
+    it("notifies before the forwarding middleware returns", () => {
       const store = new Store({ count: 0 });
       const order: string[] = [];
 
@@ -270,14 +270,14 @@ describe("Store", () => {
   });
 
   describe("runner caching", () => {
-    it("caches runner and invalidates on pushMiddleware", () => {
+    it.each(["pushMiddleware", "unshiftMiddleware"] as const)("%s applies after an earlier write", method => {
       const store = new Store({ count: 0 });
       const order: string[] = [];
 
       store.setState({ count: 1 });
       expect(store.getState()).toEqual({ count: 1 });
 
-      store.pushMiddleware((nextState, next) => {
+      store[method]((nextState, next) => {
         order.push("mw");
         next(nextState);
       });
@@ -285,21 +285,6 @@ describe("Store", () => {
       store.setState({ count: 2 });
       expect(order).toEqual(["mw"]);
       expect(store.getState()).toEqual({ count: 2 });
-    });
-
-    it("caches runner and invalidates on unshiftMiddleware", () => {
-      const store = new Store({ count: 0 });
-      const order: string[] = [];
-
-      store.setState({ count: 1 });
-
-      store.unshiftMiddleware((nextState, next) => {
-        order.push("mw");
-        next(nextState);
-      });
-
-      store.setState({ count: 2 });
-      expect(order).toEqual(["mw"]);
     });
 
     it("fast path works without middleware", () => {

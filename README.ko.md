@@ -68,10 +68,25 @@ unsubscribe();
 재진입 쓰기는 즉시 커밋되며 해당 알림의 전달만 현재 알림 전달이 끝날 때까지 대기합니다.
 구독 해제는 즉시 적용됩니다.
 
+## 스토어 조합
+
+| API | 용도 |
+| --- | --- |
+| `batch` | 동기 쓰기의 일반 알림을 합칩니다. 커밋 관찰자는 개별 커밋을 받습니다. |
+| `derived` | 하나 이상의 스토어에서 지연 계산되는 읽기 전용 뷰를 만듭니다. |
+| `focus` | 선택한 값을 읽거나 불변 방식으로 부모 스토어에 반영합니다. |
+| `trackedDerived` | 최상위 속성 읽기를 추적하며 중첩 값은 참조로 비교합니다. |
+| `memoizeSelector` | 크기가 제한된 입력 캐시에 selector 결과를 저장합니다. |
+| `withLifecycle` | 첫 구독에 리소스를 획득하고 마지막 구독 해제에 정리합니다. |
+| `createStoreFamily` | 키별로 스토어를 캐싱하고 명시적으로 제거·정리합니다. |
+
+소유한 뷰와 스토어 패밀리가 더 이상 필요하지 않으면 `dispose()`를 호출하세요.
+`Store.subscribeCommit`은 개별 커밋을 관찰하며 `Store.replaceState`는 미들웨어 없이 값을 교체합니다.
+
 <details>
 <summary>개발</summary>
 
-Node 24.22.1과 pnpm 10.17.1을 사용하고 저장소 루트에서 실행하세요.
+Node 24.22.1과 pnpm 12.25.1을 사용하고 저장소 루트에서 실행하세요.
 
 ```sh
 pnpm install --frozen-lockfile

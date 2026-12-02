@@ -1,7 +1,7 @@
 # @ilokesto/store
 
 This repository owns the framework-agnostic Store library.
-Use Node 24.22.1 and pnpm 10.17.1 from this repository root.
+Use Node 24.22.1 and pnpm 12.25.1 from this repository root.
 
 - Keep the public API minimal and framework-agnostic; preserve compatibility.
 - Follow [JSDOC.md](./JSDOC.md) for every runtime export, including internal
