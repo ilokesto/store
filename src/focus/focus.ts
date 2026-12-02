@@ -1,7 +1,7 @@
-import { derived } from "./derived.js";
-import type { DerivedOptions } from "./derived.js";
-import type { ReadableStore, Selector, SetStateAction, Snapshot, StoreApi } from "./index.js";
-import type { DisposableReadableStore } from "./withLifecycle.js";
+import { derived } from "../derived/derived.js";
+import type { DerivedOptions } from "../derived/derived.js";
+import type { ReadableStore, Selector, SetStateAction, Snapshot, StoreApi } from "../store/types.js";
+import type { DisposableReadableStore } from "../lifecycle/withLifecycle.js";
 
 /** A disposable view whose writes update its parent through middleware. */
 export interface WritableFocus<T> extends DisposableReadableStore<T> {

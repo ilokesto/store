@@ -1,4 +1,4 @@
-import type { ReadableStore, Unsubscribe } from "./index.js";
+import type { ReadableStore, Unsubscribe } from "../store/types.js";
 
 /** A readable whose owner can terminate all subscriptions and future use. */
 export interface DisposableReadableStore<T> extends ReadableStore<T> {

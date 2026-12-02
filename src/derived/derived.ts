@@ -1,9 +1,9 @@
-import { cancelComputation, scheduleComputation } from "./batch.js";
-import { Store } from "./index.js";
-import type { EqualityFn, ReadableStore, Snapshot, Unsubscribe } from "./index.js";
-import { memoizeSelector } from "./memoizeSelector.js";
-import { withLifecycle } from "./withLifecycle.js";
-import type { DisposableReadableStore } from "./withLifecycle.js";
+import { cancelComputation, scheduleComputation } from "../batch/batch.js";
+import { Store } from "../store/Store.js";
+import type { EqualityFn, ReadableStore, Snapshot, Unsubscribe } from "../store/types.js";
+import { memoizeSelector } from "../selector/memoizeSelector.js";
+import { withLifecycle } from "../lifecycle/withLifecycle.js";
+import type { DisposableReadableStore } from "../lifecycle/withLifecycle.js";
 
 // Readonly<unknown> does not retain nullish snapshots in a mapped-type bound.
 type DerivedSource = ReadableStore<NonNullable<unknown> | null | undefined>;

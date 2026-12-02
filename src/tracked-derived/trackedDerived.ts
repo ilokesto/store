@@ -1,6 +1,6 @@
-import { derived } from "./derived.js";
-import type { EqualityFn, ReadableStore, Selector } from "./index.js";
-import type { DisposableReadableStore } from "./withLifecycle.js";
+import { derived } from "../derived/derived.js";
+import type { EqualityFn, ReadableStore, Selector } from "../store/types.js";
+import type { DisposableReadableStore } from "../lifecycle/withLifecycle.js";
 
 /** Output comparison for an opt-in, shallow property-tracked derivation. */
 export interface TrackedDerivedOptions<Selection> {
