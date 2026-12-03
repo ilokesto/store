@@ -72,15 +72,17 @@ export class LifecycleController {
    */
   subscribe(register: () => Unsubscribe): Unsubscribe {
     this.assertActive();
-    const disposer = createDisposer(() => {
-      const cleanupErrors: unknown[] = [];
-      this.stopRegistration(registration, cleanupErrors);
-      this.reconcile(cleanupErrors);
-      LifecycleController.throwErrors(cleanupErrors);
-    });
+    const disposer = createDisposer(() => this.unsubscribe(registration));
     const registration: Registration = { active: true, clearDisposer: disposer.clear };
     const errors: unknown[] = [];
     this.registrations.add(registration);
+    this.acquireRegistration(registration, register, errors);
+    this.reconcile(errors);
+    LifecycleController.throwErrors(errors);
+    return disposer.dispose;
+  }
+
+  private acquireRegistration(registration: Registration, register: () => Unsubscribe, errors: unknown[]): void {
     try {
       const stop = register();
       if (registration.active) {
@@ -92,9 +94,13 @@ export class LifecycleController {
       errors.push(error);
       this.stopRegistration(registration, errors);
     }
+  }
+
+  private unsubscribe(registration: Registration): void {
+    const errors: unknown[] = [];
+    this.stopRegistration(registration, errors);
     this.reconcile(errors);
     LifecycleController.throwErrors(errors);
-    return disposer.dispose;
   }
 
   /**
