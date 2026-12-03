@@ -114,9 +114,7 @@ export class LifecycleController {
     }
     this.disposed = true;
     const errors: unknown[] = [];
-    for (const registration of this.registrations) {
-      this.stopRegistration(registration, errors);
-    }
+    this.stopAllRegistrations(errors);
     this.reconcile(errors);
     LifecycleController.throwErrors(errors);
   }
@@ -145,47 +143,58 @@ export class LifecycleController {
     try {
       while (true) {
         if (this.activation !== undefined && (this.disposed || this.registrations.size === 0)) {
-          const previous = this.activation;
-          this.activation = undefined;
-          previous.active = false;
-          for (const cleanup of previous.cleanups.reverse()) {
-            try {
-              cleanup();
-            } catch (error) {
-              errors.push(error);
-            }
-          }
-          previous.cleanups.length = 0;
+          this.deactivate(this.activation, errors);
         } else if (this.activation === undefined && !this.disposed && this.registrations.size > 0) {
-          const current: Activation = { active: true, cleanups: [] };
-          this.activation = current;
-          const scope: LifecycleScope = {
-            onCleanup(cleanup) {
-              if (current.active) {
-                current.cleanups.push(cleanup);
-              } else {
-                cleanup();
-              }
-            },
-          };
-          try {
-            const start = this.start;
-            const cleanup = start(scope);
-            if (cleanup !== undefined) {
-              scope.onCleanup(cleanup);
-            }
-          } catch (error) {
-            errors.push(error);
-            for (const registration of this.registrations) {
-              this.stopRegistration(registration, errors);
-            }
-          }
+          this.activate(errors);
         } else {
           break;
         }
       }
     } finally {
       this.transitioning = false;
+    }
+  }
+
+  private stopAllRegistrations(errors: unknown[]): void {
+    for (const registration of this.registrations) {
+      this.stopRegistration(registration, errors);
+    }
+  }
+
+  private deactivate(previous: Activation, errors: unknown[]): void {
+    this.activation = undefined;
+    previous.active = false;
+    for (const cleanup of previous.cleanups.reverse()) {
+      try {
+        cleanup();
+      } catch (error) {
+        errors.push(error);
+      }
+    }
+    previous.cleanups.length = 0;
+  }
+
+  private activate(errors: unknown[]): void {
+    const current: Activation = { active: true, cleanups: [] };
+    this.activation = current;
+    const scope: LifecycleScope = {
+      onCleanup(cleanup) {
+        if (current.active) {
+          current.cleanups.push(cleanup);
+        } else {
+          cleanup();
+        }
+      },
+    };
+    try {
+      const start = this.start;
+      const cleanup = start(scope);
+      if (cleanup !== undefined) {
+        scope.onCleanup(cleanup);
+      }
+    } catch (error) {
+      errors.push(error);
+      this.stopAllRegistrations(errors);
     }
   }
 
