@@ -90,7 +90,7 @@ export type Notification<T> = SubscriptionTargets<T> & {
 
 export type BatchedNotification<T> = {
   state: Snapshot<T>;
-  readonly subscriptions: Set<Registration<Snapshot<T>>>;
+  readonly stateSubscriptions: Set<Registration<Snapshot<T>>>;
   readonly batchSequence?: number;
 };
 
@@ -100,6 +100,6 @@ export type Registration<Value> = {
 };
 
 export type SubscriptionTargets<T> = {
-  readonly subscriptions: readonly Registration<Snapshot<T>>[];
-  readonly observers: readonly Registration<StoreCommit<T>>[];
+  readonly stateSubscriptions: readonly Registration<Snapshot<T>>[];
+  readonly commitSubscriptions: readonly Registration<StoreCommit<T>>[];
 };

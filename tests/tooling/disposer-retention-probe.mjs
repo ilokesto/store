@@ -127,4 +127,4 @@ for (const [name, scenario] of scenarios) {
   assert.doesNotThrow(scenario.stop, `${name}: repeated cleanup`);
 }
 const captured = scenarios.at(-1)[1].captured;
-assert.equal(captured.subscriptions[0].active, false);
+assert.equal(captured.stateSubscriptions[0].active, false);
