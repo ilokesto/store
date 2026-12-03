@@ -1,4 +1,4 @@
-import { cancelComputation, scheduleComputation } from "../../shared/index.js";
+import { scheduler } from "../../shared/index.js";
 import type { LifecycleScope } from "../lifecycle/index.js";
 import { Store } from "../../core/index.js";
 import type { Unsubscribe } from "../../shared/index.js";
@@ -86,7 +86,7 @@ export class DerivedConnection<Selection> {
     onCleanup(() => {
       // A source cleanup may write another input before its subscription is removed.
       this.connected = false;
-      cancelComputation(this.publish);
+      scheduler.cancelComputation(this.publish);
       const errors: unknown[] = [];
       for (const stop of stops.reverse()) {
         try {
@@ -130,7 +130,7 @@ export class DerivedConnection<Selection> {
 
   private readonly invalidate = () => {
     if (this.connected) {
-      scheduleComputation(this.publish);
+      scheduler.scheduleComputation(this.publish);
     }
   };
 }

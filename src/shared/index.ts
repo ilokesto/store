@@ -1,14 +1,5 @@
 export { createDisposer } from "./createDisposer.js";
-export {
-  cancelComputation,
-  deferNotification,
-  getBatchSequence,
-  hasDeferredNotifications,
-  NotificationError,
-  runBatch,
-  runNotifications,
-  scheduleComputation,
-} from "./scheduler.js";
+export { NotificationError, scheduler } from "./Scheduler.js";
 export type {
   EqualityFn,
   Listener,

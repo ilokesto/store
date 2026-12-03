@@ -1,10 +1,4 @@
-import {
-  deferNotification,
-  getBatchSequence,
-  hasDeferredNotifications,
-  NotificationError,
-  runNotifications,
-} from "../shared/index.js";
+import { NotificationError, scheduler } from "../shared/index.js";
 import type { Registration, SubscriptionTargets, StoreCommit, Notification, BatchedNotification } from "./types.js";
 import type { Snapshot } from "../shared/index.js";
 
@@ -50,13 +44,13 @@ export class NotificationDispatcher<T> {
    * stop();
    */
   enqueue(commit: StoreCommit<T>, targets: SubscriptionTargets<T>): void {
-    this.notifications.push({ ...targets, state: commit.state, commit, batchSequence: getBatchSequence() });
+    this.notifications.push({ ...targets, state: commit.state, commit, batchSequence: scheduler.getBatchSequence() });
     this.flushNotifications();
   }
 
   private flushNotifications(initial?: BatchedNotification<T>): void {
     if (!this.notifying) {
-      runNotifications(() => this.deliverNotifications(initial));
+      scheduler.runNotifications(() => this.deliverNotifications(initial));
     }
   }
 
@@ -97,10 +91,10 @@ export class NotificationDispatcher<T> {
   private deliverOrDefer(notification: Notification<T>, errors: unknown[]): void {
     if (notification.batchSequence !== undefined) {
       this.mergeBatchedNotification(notification, notification.batchSequence);
-    } else if (hasDeferredNotifications()) {
+    } else if (scheduler.hasDeferredNotifications()) {
       // An intervening non-batched commit must not overtake a queued batch.
       this.batchedNotification = undefined;
-      deferNotification(() => this.flushNotifications({
+      scheduler.deferNotification(() => this.flushNotifications({
         state: notification.state,
         subscriptions: new Set(notification.subscriptions),
       }));
@@ -127,7 +121,7 @@ export class NotificationDispatcher<T> {
   }
 
   private deferBatch(pending: BatchedNotification<T>): void {
-    deferNotification(() => {
+    scheduler.deferNotification(() => {
       if (this.batchedNotification === pending) {
         this.batchedNotification = undefined;
       }
