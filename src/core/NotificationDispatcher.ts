@@ -63,54 +63,14 @@ export class NotificationDispatcher<T> {
   private deliverNotifications(initial?: BatchedNotification<T>): void {
     this.notifying = true;
     const errors: unknown[] = [];
-    const deliver = <Value>(value: Value, targets: Iterable<Registration<Value>>) => {
-      for (const target of targets) {
-        if (!target.active) {
-          continue;
-        }
-        try {
-          target.notify?.(value);
-        } catch (error) {
-          errors.push(error);
-        }
-      }
-    };
     try {
       if (initial !== undefined) {
-        deliver(initial.state, initial.subscriptions);
+        this.deliverTargets(initial.state, initial.subscriptions, errors);
       }
       // Reentrant commits append to this queue; they never recurse into delivery.
       for (const notification of this.notifications) {
-        deliver(notification.commit, notification.observers);
-        if (notification.batchSequence !== undefined) {
-          if (this.batchedNotification?.batchSequence !== notification.batchSequence) {
-            const pending: BatchedNotification<T> = {
-              state: notification.state,
-              subscriptions: new Set(),
-              batchSequence: notification.batchSequence,
-            };
-            this.batchedNotification = pending;
-            deferNotification(() => {
-              if (this.batchedNotification === pending) {
-                this.batchedNotification = undefined;
-              }
-              this.flushNotifications(pending);
-            });
-          }
-          this.batchedNotification.state = notification.state;
-          for (const subscription of notification.subscriptions) {
-            this.batchedNotification.subscriptions.add(subscription);
-          }
-        } else if (hasDeferredNotifications()) {
-          // An intervening non-batched commit must not overtake a queued batch.
-          this.batchedNotification = undefined;
-          deferNotification(() => this.flushNotifications({
-            state: notification.state,
-            subscriptions: new Set(notification.subscriptions),
-          }));
-        } else {
-          deliver(notification.state, notification.subscriptions);
-        }
+        this.deliverTargets(notification.commit, notification.observers, errors);
+        this.deliverOrDefer(notification, errors);
       }
     } finally {
       this.notifications.length = 0;
@@ -119,5 +79,59 @@ export class NotificationDispatcher<T> {
     if (errors.length > 0) {
       throw new NotificationError(errors, "Store notification failed");
     }
+  }
+
+  private deliverTargets<Value>(value: Value, targets: Iterable<Registration<Value>>, errors: unknown[]): void {
+    for (const target of targets) {
+      if (!target.active) {
+        continue;
+      }
+      try {
+        target.notify?.(value);
+      } catch (error) {
+        errors.push(error);
+      }
+    }
+  }
+
+  private deliverOrDefer(notification: Notification<T>, errors: unknown[]): void {
+    if (notification.batchSequence !== undefined) {
+      this.mergeBatchedNotification(notification, notification.batchSequence);
+    } else if (hasDeferredNotifications()) {
+      // An intervening non-batched commit must not overtake a queued batch.
+      this.batchedNotification = undefined;
+      deferNotification(() => this.flushNotifications({
+        state: notification.state,
+        subscriptions: new Set(notification.subscriptions),
+      }));
+    } else {
+      this.deliverTargets(notification.state, notification.subscriptions, errors);
+    }
+  }
+
+  private mergeBatchedNotification(notification: Notification<T>, batchSequence: number): void {
+    let pending = this.batchedNotification;
+    if (pending?.batchSequence !== batchSequence) {
+      pending = {
+        state: notification.state,
+        subscriptions: new Set(),
+        batchSequence,
+      };
+      this.batchedNotification = pending;
+      this.deferBatch(pending);
+    }
+    pending.state = notification.state;
+    for (const subscription of notification.subscriptions) {
+      pending.subscriptions.add(subscription);
+    }
+  }
+
+  private deferBatch(pending: BatchedNotification<T>): void {
+    deferNotification(() => {
+      if (this.batchedNotification === pending) {
+        this.batchedNotification = undefined;
+      }
+      this.flushNotifications(pending);
+    });
   }
 }
