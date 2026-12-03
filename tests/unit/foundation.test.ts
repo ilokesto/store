@@ -1,12 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
 import { batch, Store } from "../../src/index";
-import type { ReadableStore, Unsubscribe } from "../../src/index";
+import type { ReadableStore, SubscribableStore, Unsubscribe } from "../../src/index";
 import {
   derived,
   withLifecycle,
 } from "../../src/utils/index";
 import { memoizeSelector } from "../../src/utils/derived/memoizeSelector";
-import type { DisposableReadableStore } from "../../src/utils/index";
+import type { DisposableStore } from "../../src/utils/index";
 
 describe("batch", () => {
   it("batch: nested writes -> immediate reads and one final ordinary delivery", () => {
@@ -244,12 +244,10 @@ describe("derived", () => {
   it("derived: structural tuple inputs and batching -> one final calculation and delivery", () => {
     const price = new Store(2);
     const quantity = new Store(3);
-    const structural: ReadableStore<number> = {
+    const structural: ReadableStore<number> & Pick<SubscribableStore<number>, "subscribe"> = {
       getState: () => quantity.getState(),
       getInitialState: () => quantity.getInitialState(),
       subscribe: listener => quantity.subscribe(listener),
-      subscribeSelector: (selector, listener, equals) =>
-        quantity.subscribeSelector(selector, listener, equals),
     };
     const compute = vi.fn(([p, q]: readonly [number, number]) => p * q);
     const total = derived([price, structural] as const, compute);
@@ -679,7 +677,7 @@ describe("withLifecycle", () => {
     const source = new Store(0);
     const cleanup = vi.fn();
     const listener = vi.fn();
-    let live: DisposableReadableStore<number>;
+    let live: ReadableStore<number> & SubscribableStore<number> & DisposableStore;
     live = withLifecycle(source, () => {
       live.dispose();
       return cleanup;

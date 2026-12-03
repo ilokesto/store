@@ -1,10 +1,10 @@
 import { expectTypeOf } from "vitest";
 import { Store } from "../../src/index";
-import type { ReadableStore } from "../../src/index";
+import type { ReadableStore, SubscribableStore, WritableStore } from "../../src/index";
 import { derived } from "../../src/utils/index";
 import { memoizeSelector } from "../../src/utils/derived/memoizeSelector";
 import type {
-  DisposableReadableStore,
+  DisposableStore,
   DerivedOptions,
 } from "../../src/utils/index";
 
@@ -13,8 +13,8 @@ const tracked = derived(source, state => {
   expectTypeOf(state).toEqualTypeOf<Readonly<{ count: number; label: string }>>();
   return state.count * 2;
 }, { tracking: "shallow" });
-expectTypeOf(tracked).toEqualTypeOf<DisposableReadableStore<number>>();
-const structural: ReadableStore<number> = tracked;
+expectTypeOf(tracked).toEqualTypeOf<ReadableStore<number> & SubscribableStore<number> & DisposableStore>();
+const structural: ReadableStore<number> & SubscribableStore<number> = tracked;
 expectTypeOf(structural.getState()).toEqualTypeOf<number>();
 expectTypeOf(derived(structural, count => `${count}`).getState()).toEqualTypeOf<string>();
 const identityMemoized = derived(source, memoizeSelector(state => state.count * 2));
@@ -59,12 +59,12 @@ type ShallowTuple = (
   sources: readonly [Store<number>],
   read: (states: readonly [number]) => number,
   options: { tracking: "shallow" }
-) => DisposableReadableStore<number>;
+) => ReadableStore<number> & SubscribableStore<number> & DisposableStore;
 expectTypeOf<typeof derived extends ShallowTuple ? true : false>().toEqualTypeOf<false>();
 type ShallowWrite = (
   source: Store<number>,
   read: (state: number) => number,
   write: (state: number, value: number) => number,
   options: { tracking: "shallow" }
-) => import("../../src/utils/index").DisposableWritableStore<number>;
+) => ReadableStore<number> & SubscribableStore<number> & WritableStore<number> & DisposableStore;
 expectTypeOf<typeof derived extends ShallowWrite ? true : false>().toEqualTypeOf<false>();

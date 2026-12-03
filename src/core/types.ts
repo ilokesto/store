@@ -117,22 +117,34 @@ export interface MiddlewareOptions {
 }
 
 /**
- * Structural read/subscription contract for framework bindings and consumers.
+ * Structural snapshot-reading capability, independent of writes and subscriptions.
  * Readonly snapshots are shallow types, not cloned or frozen runtime values.
  * @example
  * const store = new Store(0);
  * const readable: ReadableStore<number> = store;
- * const observed: number[] = [];
- * const stop = readable.subscribeSelector(value => value, next => observed.push(next));
  * store.set(1);
- * // observed: [1]
- * stop();
+ * readable.getState(); // 1
+ * readable.getInitialState(); // 0
  */
 export interface ReadableStore<T> {
   /** Returns the latest committed value, including during reentrant delivery. */
   getState(): Snapshot<T>;
   /** Returns the original value supplied at construction, without cloning it. */
   getInitialState(): Snapshot<T>;
+}
+
+/**
+ * Structural subscription capability, independent of snapshot reads and writes.
+ * @example
+ * const store = new Store(0);
+ * const subscribable: SubscribableStore<number> = store;
+ * const observed: number[] = [];
+ * const stop = subscribable.subscribeSelector(value => value, next => observed.push(next));
+ * store.set(1);
+ * // observed: [1]
+ * stop();
+ */
+export interface SubscribableStore<T> {
   /** Registers an independent invalidation callback; does not call it immediately. */
   subscribe(listener: Listener): Unsubscribe;
   /**
@@ -148,13 +160,14 @@ export interface ReadableStore<T> {
 }
 
 /**
- * Structural readable and writable store contract, independent of middleware registration.
+ * Structural write capability, independent of reads, subscriptions, and middleware registration.
  * @example
- * const writable: WritableStore<number> = new Store(0);
+ * const store = new Store(0);
+ * const writable: WritableStore<number> = store;
  * writable.update(previous => previous + 1);
- * writable.getState(); // 1
+ * store.getState(); // 1
  */
-export interface WritableStore<T> extends ReadableStore<T> {
+export interface WritableStore<T> {
   /** Replaces a value, including callable values stored as literals. */
   set(value: T): void;
   /** Computes the next value from the previous value. */

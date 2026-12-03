@@ -7,11 +7,13 @@ import type {
   Listener,
   Middleware,
   MiddlewareOptions,
+  ReadableStore,
   Selector,
   SelectorListener,
   SetStateAction,
   Snapshot,
   StoreCommit,
+  SubscribableStore,
   Unsubscribe,
   WritableStore,
 } from "./types.js";
@@ -35,7 +37,7 @@ import type {
  * // changes: [1]
  * unsubscribe();
  */
-export class Store<T> implements WritableStore<T> {
+export class Store<T> implements ReadableStore<T>, WritableStore<T>, SubscribableStore<T> {
   private readonly state: StateContainer<T>;
   private readonly subscriptions = new SubscriptionRegistry<T>(() => this.state.getState());
   private readonly notifications = new NotificationDispatcher<T>();

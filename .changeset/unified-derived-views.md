@@ -2,8 +2,9 @@
 "@ilokesto/store": major
 ---
 
-Consolidate `focus` into `derived` and rename `WritableFocus` to
-`DisposableWritableStore`. Read-only `derived(source, compute, options?)` and
+Consolidate `focus` into `derived` and replace `WritableFocus` with the
+intersection of `ReadableStore`, `WritableStore`, `SubscribableStore`, and
+`DisposableStore`. Read-only `derived(source, compute, options?)` and
 multi-source `derived(sources, compute, options?)` remain available.
 For a writable single source, pass a write-back function as the third argument
 and optional comparison/cache settings as the fourth argument:
