@@ -36,43 +36,53 @@ export class PropertyTracker {
   }
 
   private createHandler<Root extends object>(): ProxyHandler<Root> {
-    const tracker = this;
-    const rejectMutation = () => {
-      throw new TypeError("Shallow derived compute must not mutate its input");
-    };
     return {
-      get(target, key) {
-        // Raw nested references preserve identity and frozen-property invariants.
-        const value = Reflect.get(target, key, target);
-        tracker.values.set(key, value);
-        return value;
-      },
-      has(target, key) {
-        const present = Reflect.has(target, key);
-        tracker.presence.set(key, present);
-        return present;
-      },
-      ownKeys(target) {
-        const keys = Reflect.ownKeys(target);
-        tracker.keys = keys;
-        return keys;
-      },
-      getOwnPropertyDescriptor(target, key) {
-        const descriptor = Reflect.getOwnPropertyDescriptor(target, key);
-        // Callers may edit the returned descriptor; keep our baseline separate.
-        tracker.descriptors.set(key, descriptor && { ...descriptor });
-        return descriptor;
-      },
-      isExtensible(target) {
-        tracker.extensible = Reflect.isExtensible(target);
-        return tracker.extensible;
-      },
-      set: rejectMutation,
-      deleteProperty: rejectMutation,
-      defineProperty: rejectMutation,
-      setPrototypeOf: rejectMutation,
-      preventExtensions: rejectMutation,
+      get: (target, key) => this.observeValue(target, key),
+      has: (target, key) => this.observePresence(target, key),
+      ownKeys: target => this.observeKeys(target),
+      getOwnPropertyDescriptor: (target, key) => this.observeDescriptor(target, key),
+      isExtensible: target => this.observeExtensibility(target),
+      set: PropertyTracker.rejectMutation,
+      deleteProperty: PropertyTracker.rejectMutation,
+      defineProperty: PropertyTracker.rejectMutation,
+      setPrototypeOf: PropertyTracker.rejectMutation,
+      preventExtensions: PropertyTracker.rejectMutation,
     };
+  }
+
+  private observeValue(target: object, key: PropertyKey): unknown {
+    // Raw nested references preserve identity and frozen-property invariants.
+    const value = Reflect.get(target, key, target);
+    this.values.set(key, value);
+    return value;
+  }
+
+  private observePresence(target: object, key: PropertyKey): boolean {
+    const present = Reflect.has(target, key);
+    this.presence.set(key, present);
+    return present;
+  }
+
+  private observeKeys(target: object): Array<string | symbol> {
+    const keys = Reflect.ownKeys(target);
+    this.keys = keys;
+    return keys;
+  }
+
+  private observeDescriptor(target: object, key: PropertyKey): PropertyDescriptor | undefined {
+    const descriptor = Reflect.getOwnPropertyDescriptor(target, key);
+    // Callers may edit the returned descriptor; keep our baseline separate.
+    this.descriptors.set(key, descriptor && { ...descriptor });
+    return descriptor;
+  }
+
+  private observeExtensibility(target: object): boolean {
+    this.extensible = Reflect.isExtensible(target);
+    return this.extensible;
+  }
+
+  private static rejectMutation(): never {
+    throw new TypeError("Shallow derived compute must not mutate its input");
   }
 
   /**

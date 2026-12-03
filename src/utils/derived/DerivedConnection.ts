@@ -84,10 +84,14 @@ export class DerivedConnection<Selection> {
     const stops: Unsubscribe[] = [];
     this.connected = true;
     onCleanup(() => this.disconnect(stops));
+    this.subscribeInputs(stops);
+    this.invalidate();
+  }
+
+  private subscribeInputs(stops: Unsubscribe[]): void {
     for (const input of new Set(this.inputs)) {
       stops.push(input.subscribe(this.invalidate));
     }
-    this.invalidate();
   }
 
   private disconnect(stops: Unsubscribe[]): void {

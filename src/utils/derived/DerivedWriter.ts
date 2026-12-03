@@ -48,13 +48,15 @@ export class DerivedWriter<State, Selection> {
    */
   update(updater: (previous: Selection) => Selection): void {
     this.assertActive();
-    this.parent.update.call(this.parent.receiver, state => {
-      this.assertActive();
-      const { read, write } = this;
-      const previous = read(state as Snapshot<State>);
-      const next = updater(previous);
-      return Object.is(previous, next) ? state : write(state, next);
-    });
+    this.parent.update.call(this.parent.receiver, state => this.transform(state, updater));
+  }
+
+  private transform(state: State, updater: (previous: Selection) => Selection): State {
+    this.assertActive();
+    const { read, write } = this;
+    const previous = read(state as Snapshot<State>);
+    const next = updater(previous);
+    return Object.is(previous, next) ? state : write(state, next);
   }
 
   /**
