@@ -1,7 +1,7 @@
 import type {
     EqualityFn, Listener, Selector, SelectorListener, Snapshot, Unsubscribe,
 } from "../shared/index.js";
-import { createDisposer, SelectionObserver } from "../shared/index.js";
+import { Disposer, SelectionObserver } from "../shared/index.js";
 import type { Registration, StoreCommit, SubscriptionTargets } from "./types.js";
 
 /**
@@ -113,7 +113,7 @@ export class SubscriptionRegistry<T> {
       notify,
     };
     registrations.add(registration);
-    return createDisposer(() => SubscriptionRegistry.unregister(registrations, registration)).dispose;
+    return Disposer.create(() => SubscriptionRegistry.unregister(registrations, registration)).dispose;
   }
 
   private static unregister<Value>(registrations: Set<Registration<Value>>, registration: Registration<Value>): void {

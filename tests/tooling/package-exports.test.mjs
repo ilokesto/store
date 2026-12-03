@@ -21,6 +21,8 @@ test('package exports: internal paths -> reject direct imports', async () => {
     '@ilokesto/store/dist/core/scheduling/scheduler.js',
     '@ilokesto/store/shared',
     '@ilokesto/store/shared/createDisposer',
+    '@ilokesto/store/shared/Disposer',
+    '@ilokesto/store/dist/shared/Disposer.js',
     '@ilokesto/store/shared/scheduler',
     '@ilokesto/store/dist/shared/index.js',
     '@ilokesto/store/dist/shared/Scheduler.js',

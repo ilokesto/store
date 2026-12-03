@@ -1,4 +1,4 @@
-export { createDisposer } from "./createDisposer.js";
+export { Disposer } from "./Disposer.js";
 export { NotificationError, Scheduler } from "./Scheduler.js";
 export { SelectionObserver } from "./SelectionObserver.js";
 export type {

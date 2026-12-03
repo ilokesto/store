@@ -1,5 +1,5 @@
-import { Scheduler } from "../shared/index.js";
 import type { Snapshot } from "../shared/index.js";
+import { Scheduler } from "../shared/index.js";
 import type { BatchedNotification, Notification, Registration, StoreCommit } from "./types.js";
 
 /**
