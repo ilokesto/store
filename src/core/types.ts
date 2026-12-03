@@ -54,6 +54,8 @@ export interface MiddlewareOptions {
   readonly position: "prepend" | "append";
 }
 
+export type MiddlewareEntry<T> = { readonly middleware: Middleware<T> };
+
 /** Direct replacement is opt-in; only a direct commit can carry a source identity. */
 export type SetOptions =
   | { readonly bypassMiddleware?: false; readonly source?: never }
@@ -93,8 +95,8 @@ export type BatchedNotification<T> = {
 };
 
 export type Registration<Value> = {
-  readonly active: boolean;
-  readonly notify: ((value: Value) => void) | undefined;
+  active: boolean;
+  notify: ((value: Value) => void) | undefined;
 };
 
 export type SubscriptionTargets<T> = {

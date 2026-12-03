@@ -121,11 +121,13 @@ export class NotificationDispatcher<T> {
   }
 
   private deferBatch(pending: BatchedNotification<T>): void {
-    scheduler.deferNotification(() => {
-      if (this.batchedNotification === pending) {
-        this.batchedNotification = undefined;
-      }
-      this.flushNotifications(pending);
-    });
+    scheduler.deferNotification(() => this.deliverDeferredBatch(pending));
+  }
+
+  private deliverDeferredBatch(pending: BatchedNotification<T>): void {
+    if (this.batchedNotification === pending) {
+      this.batchedNotification = undefined;
+    }
+    this.flushNotifications(pending);
   }
 }

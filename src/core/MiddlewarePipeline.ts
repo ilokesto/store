@@ -1,4 +1,4 @@
-import type { Dispatch, Middleware, MiddlewareOptions, SetStateAction } from "./types.js";
+import type { Dispatch, Middleware, MiddlewareEntry, MiddlewareOptions, SetStateAction } from "./types.js";
 import { createDisposer } from "../shared/index.js";
 
 /**
@@ -14,7 +14,7 @@ import { createDisposer } from "../shared/index.js";
  * remove();
  */
 export class MiddlewarePipeline<T> {
-  private readonly middlewares: { readonly middleware: Middleware<T> }[] = [];
+  private readonly middlewares: MiddlewareEntry<T>[] = [];
   private cachedRunner: Dispatch<SetStateAction<T>> | undefined;
 
   /**
@@ -51,7 +51,13 @@ export class MiddlewarePipeline<T> {
    */
   add(middleware: Middleware<T>, options: MiddlewareOptions): () => void {
     const entry = { middleware };
-    switch (options?.position) {
+    this.insert(entry, options?.position);
+    this.invalidateRunner();
+    return createDisposer(() => this.remove(entry)).dispose;
+  }
+
+  private insert(entry: MiddlewareEntry<T>, position: MiddlewareOptions["position"] | undefined): void {
+    switch (position) {
       case "append":
         this.middlewares.push(entry);
         break;
@@ -61,14 +67,19 @@ export class MiddlewarePipeline<T> {
       default:
         throw new TypeError('Middleware position must be "prepend" or "append"');
     }
+  }
+
+  private remove(entry: MiddlewareEntry<T>): void {
+    const index = this.middlewares.indexOf(entry);
+    if (index === -1) {
+      return;
+    }
+    this.middlewares.splice(index, 1);
+    this.invalidateRunner();
+  }
+
+  private invalidateRunner(): void {
     this.cachedRunner = undefined;
-    return createDisposer(() => {
-      const index = this.middlewares.indexOf(entry);
-      if (index !== -1) {
-        this.middlewares.splice(index, 1);
-        this.cachedRunner = undefined;
-      }
-    }).dispose;
   }
 
   /**
