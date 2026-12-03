@@ -74,18 +74,18 @@ describe("Store", () => {
     it("returns the initial state provided in constructor", () => {
       const store = new Store({ count: 5 });
 
-      store.setState({ count: 10 });
+      store.set({ count: 10 });
 
       expect(store.getInitialState()).toEqual({ count: 5 });
       expect(store.getState()).toEqual({ count: 10 });
     });
   });
 
-  describe("setState", () => {
+  describe("set and update", () => {
     it("replaces state with a direct value", () => {
       const store = new Store({ count: 0 });
 
-      store.setState({ count: 42 });
+      store.set({ count: 42 });
 
       expect(store.getState()).toEqual({ count: 42 });
     });
@@ -93,7 +93,7 @@ describe("Store", () => {
     it("computes next state from updater function", () => {
       const store = new Store({ count: 5 });
 
-      store.setState((prev) => ({ count: prev.count + 1 }));
+      store.update((prev) => ({ count: prev.count + 1 }));
 
       expect(store.getState()).toEqual({ count: 6 });
     });
@@ -105,7 +105,7 @@ describe("Store", () => {
       store.subscribe(listener);
       const currentState = store.getState();
 
-      store.setState(currentState);
+      store.set(currentState);
 
       expect(listener).not.toHaveBeenCalled();
     });
@@ -116,7 +116,7 @@ describe("Store", () => {
 
       store.subscribe(listener);
 
-      store.setState((prev) => prev);
+      store.update((prev) => prev);
 
       expect(listener).not.toHaveBeenCalled();
     });
@@ -126,7 +126,7 @@ describe("Store", () => {
       const listener = vi.fn();
 
       store.subscribe(listener);
-      store.setState({ count: 1 });
+      store.set({ count: 1 });
 
       expect(listener).toHaveBeenCalledTimes(1);
     });
@@ -139,7 +139,7 @@ describe("Store", () => {
 
       const unsubscribe = store.subscribe(listener);
       unsubscribe();
-      store.setState({ count: 1 });
+      store.set({ count: 1 });
 
       expect(listener).not.toHaveBeenCalled();
     });
@@ -154,12 +154,12 @@ describe("Store", () => {
       const unsubscribe1 = store.subscribe(listener1);
       store.subscribe(listener2);
 
-      store.setState({ count: 1 });
+      store.set({ count: 1 });
 
       expect(listener1).toHaveBeenCalledTimes(1);
       expect(listener2).toHaveBeenCalledTimes(1);
 
-      store.setState({ count: 2 });
+      store.set({ count: 2 });
 
       expect(listener1).toHaveBeenCalledTimes(1);
       expect(listener2).toHaveBeenCalledTimes(2);
@@ -172,7 +172,7 @@ describe("Store", () => {
 
       store.subscribe(l1);
       store.subscribe(l2);
-      store.setState({ count: 1 });
+      store.set({ count: 1 });
 
       expect(l1).toHaveBeenCalledTimes(1);
       expect(l2).toHaveBeenCalledTimes(1);
@@ -180,7 +180,7 @@ describe("Store", () => {
   });
 
   describe("pushMiddleware", () => {
-    it("wraps setState in middleware execution order", () => {
+    it("wraps writes in middleware execution order", () => {
       const store = new Store({ count: 0 });
       const order: string[] = [];
 
@@ -196,7 +196,7 @@ describe("Store", () => {
         order.push("after-2");
       });
 
-      store.setState({ count: 1 });
+      store.set({ count: 1 });
 
       expect(order).toEqual([
         "before-1",
@@ -217,7 +217,7 @@ describe("Store", () => {
         next(nextState);
       });
 
-      store.setState({ count: 5 });
+      store.set({ count: 5 });
 
       expect(store.getState()).toEqual({ count: 50 });
     });
@@ -238,7 +238,7 @@ describe("Store", () => {
         next(nextState);
       });
 
-      store.setState({ count: 1 });
+      store.set({ count: 1 });
 
       expect(order).toEqual(["unshifted", "pushed"]);
     });
@@ -259,7 +259,7 @@ describe("Store", () => {
         order.push("listener");
       });
 
-      store.setState({ count: 1 });
+      store.set({ count: 1 });
 
       expect(order).toEqual([
         "middleware-before",
@@ -274,7 +274,7 @@ describe("Store", () => {
       const store = new Store({ count: 0 });
       const order: string[] = [];
 
-      store.setState({ count: 1 });
+      store.set({ count: 1 });
       expect(store.getState()).toEqual({ count: 1 });
 
       store[method]((nextState, next) => {
@@ -282,7 +282,7 @@ describe("Store", () => {
         next(nextState);
       });
 
-      store.setState({ count: 2 });
+      store.set({ count: 2 });
       expect(order).toEqual(["mw"]);
       expect(store.getState()).toEqual({ count: 2 });
     });
@@ -290,9 +290,9 @@ describe("Store", () => {
     it("fast path works without middleware", () => {
       const store = new Store({ count: 0 });
 
-      store.setState({ count: 1 });
-      store.setState({ count: 2 });
-      store.setState((prev) => ({ count: prev.count + 1 }));
+      store.set({ count: 1 });
+      store.set({ count: 2 });
+      store.update((prev) => ({ count: prev.count + 1 }));
 
       expect(store.getState()).toEqual({ count: 3 });
     });

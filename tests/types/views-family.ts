@@ -15,7 +15,7 @@ const name = focus(parent, state => {
 });
 expectTypeOf(name).toEqualTypeOf<WritableFocus<string>>();
 name.set("Grace");
-name.setState(previous => previous.toUpperCase());
+name.update(previous => previous.toUpperCase());
 name.update(previous => previous + "!");
 
 const readable: ReadableStore<{ user: { name: string }; count: number }> = parent;

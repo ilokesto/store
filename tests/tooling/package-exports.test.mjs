@@ -21,6 +21,21 @@ test('package exports: internal paths -> reject direct imports', async () => {
   }
 });
 
+test('package exports: store and writable focus -> expose only explicit state writers', () => {
+  const store = new core.Store({ count: 0 });
+  const count = utils.focus(store, state => state.count, (state, value) => ({ ...state, count: value }));
+
+  try {
+    assert.equal('setState' in store, false);
+    assert.equal('setState' in count, false);
+    count.set(1);
+    count.update(value => value + 1);
+    assert.deepEqual(store.getState(), { count: 2 });
+  } finally {
+    count.dispose();
+  }
+});
+
 test('package exports: batched core writes -> utils derived publishes only the final value', () => {
   const source = new core.Store(0);
   const view = utils.derived(source, value => value * 2);

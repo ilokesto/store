@@ -3,81 +3,69 @@ import { Store } from "../../src/index";
 import type { SetStateAction } from "../../src/index";
 
 describe("set middleware actions", () => {
-  it.each(["set", "setState"] as const)(
-    "%s: numeric replacement -> middleware transforms the original action",
-    method => {
-      const store = new Store(0);
-      const actions: SetStateAction<number>[] = [];
-      store.pushMiddleware((action, next) => {
-        actions.push(action);
-        next(typeof action === "number" ? action * 2 : action);
-      });
+  it("set: numeric replacement -> middleware transforms the original action", () => {
+    const store = new Store(0);
+    const actions: SetStateAction<number>[] = [];
+    store.pushMiddleware((action, next) => {
+      actions.push(action);
+      next(typeof action === "number" ? action * 2 : action);
+    });
 
-      store[method](3);
+    store.set(3);
 
-      expect(actions).toEqual([3]);
-      expect(store.getState()).toBe(6);
-    }
-  );
+    expect(actions).toEqual([3]);
+    expect(store.getState()).toBe(6);
+  });
 
-  it.each(["set", "setState"] as const)(
-    "%s: object replacement -> middleware receives its identity and transforms it",
-    method => {
-      const store = new Store({ count: 0 });
-      const replacement = { count: 3 };
-      const actions: SetStateAction<{ count: number }>[] = [];
-      store.pushMiddleware((action, next) => {
-        actions.push(action);
-        next(typeof action === "object" ? { count: action.count * 2 } : action);
-      });
+  it("set: object replacement -> middleware receives its identity and transforms it", () => {
+    const store = new Store({ count: 0 });
+    const replacement = { count: 3 };
+    const actions: SetStateAction<{ count: number }>[] = [];
+    store.pushMiddleware((action, next) => {
+      actions.push(action);
+      next(typeof action === "object" ? { count: action.count * 2 } : action);
+    });
 
-      store[method](replacement);
+    store.set(replacement);
 
-      expect(actions).toEqual([replacement]);
-      expect(actions[0]).toBe(replacement);
-      expect(store.getState()).toEqual({ count: 6 });
-      expect(replacement).toEqual({ count: 3 });
-    }
-  );
+    expect(actions).toEqual([replacement]);
+    expect(actions[0]).toBe(replacement);
+    expect(store.getState()).toEqual({ count: 6 });
+    expect(replacement).toEqual({ count: 3 });
+  });
 
-  it.each(["set", "setState"] as const)(
-    "%s: negative replacement -> discard middleware prevents commits and notifications",
-    method => {
-      const store = new Store(0);
-      const listener = vi.fn();
-      store.subscribe(listener);
-      store.pushMiddleware((action, next) => {
-        if (typeof action === "number" && action < 0) return;
-        next(action);
-      });
+  it("set: negative replacement -> discard middleware prevents commits and notifications", () => {
+    const store = new Store(0);
+    const listener = vi.fn();
+    store.subscribe(listener);
+    store.pushMiddleware((action, next) => {
+      if (typeof action === "number" && action < 0) return;
+      next(action);
+    });
 
-      store[method](-1);
+    store.set(-1);
 
-      expect(store.getState()).toBe(0);
-      expect(store.getCommitSequence()).toBe(0);
-      expect(listener).not.toHaveBeenCalled();
-    }
-  );
+    expect(store.getState()).toBe(0);
+    expect(store.getCommitSequence()).toBe(0);
+    expect(listener).not.toHaveBeenCalled();
+  });
 
-  it.each(["set", "setState"] as const)(
-    "%s: rejected object replacement -> discard middleware keeps the previous snapshot",
-    method => {
-      const initial = { allowed: true };
-      const store = new Store(initial);
-      const listener = vi.fn();
-      store.subscribe(listener);
-      store.pushMiddleware((action, next) => {
-        if (typeof action === "object" && !action.allowed) return;
-        next(action);
-      });
+  it("set: rejected object replacement -> discard middleware keeps the previous snapshot", () => {
+    const initial = { allowed: true };
+    const store = new Store(initial);
+    const listener = vi.fn();
+    store.subscribe(listener);
+    store.pushMiddleware((action, next) => {
+      if (typeof action === "object" && !action.allowed) return;
+      next(action);
+    });
 
-      store[method]({ allowed: false });
+    store.set({ allowed: false });
 
-      expect(store.getState()).toBe(initial);
-      expect(store.getCommitSequence()).toBe(0);
-      expect(listener).not.toHaveBeenCalled();
-    }
-  );
+    expect(store.getState()).toBe(initial);
+    expect(store.getCommitSequence()).toBe(0);
+    expect(listener).not.toHaveBeenCalled();
+  });
 
   it("set: callable replacement -> middleware forwards a protected literal without invoking it", () => {
     const initial = vi.fn(() => 0);
@@ -111,6 +99,68 @@ describe("set middleware actions", () => {
 
     pending[0]();
 
+    expect(store.getState()).toBe(replacement);
+    expect(initial).not.toHaveBeenCalled();
+    expect(replacement).not.toHaveBeenCalled();
+  });
+});
+
+describe("update middleware actions", () => {
+  it("update: supplied updater -> middleware receives its identity and can transform its result", () => {
+    const store = new Store(2);
+    const updater = (previous: number) => previous + 1;
+    const actions: SetStateAction<number>[] = [];
+    store.pushMiddleware((action, next) => {
+      actions.push(action);
+      next(typeof action === "function" ? previous => action(previous) * 2 : action);
+    });
+
+    store.update(updater);
+
+    expect(actions).toEqual([updater]);
+    expect(actions[0]).toBe(updater);
+    expect(store.getState()).toBe(6);
+  });
+
+  it("update: deferred middleware -> updater evaluates against the latest committed state", () => {
+    const store = new Store(0);
+    const updater = vi.fn((previous: number) => previous + 3);
+    const pending: Array<() => void> = [];
+    store.pushMiddleware((action, next) => pending.push(() => next(action)));
+    store.update(updater);
+    expect(updater).not.toHaveBeenCalled();
+    store.replaceState(10);
+
+    pending[0]();
+
+    expect(updater).toHaveBeenCalledExactlyOnceWith(10);
+    expect(store.getState()).toBe(13);
+  });
+
+  it("update: middleware discards the action -> updater is not evaluated or committed", () => {
+    const store = new Store(0);
+    const updater = vi.fn((previous: number) => previous + 1);
+    const listener = vi.fn();
+    store.subscribe(listener);
+    store.pushMiddleware(() => {});
+
+    store.update(updater);
+
+    expect(updater).not.toHaveBeenCalled();
+    expect(store.getState()).toBe(0);
+    expect(store.getCommitSequence()).toBe(0);
+    expect(listener).not.toHaveBeenCalled();
+  });
+
+  it("update: callable state -> updater returns a function without invoking either state value", () => {
+    const initial = vi.fn(() => 1);
+    const replacement = vi.fn(() => 2);
+    const store = new Store<() => number>(initial);
+    const updater = vi.fn(() => replacement);
+
+    store.update(updater);
+
+    expect(updater).toHaveBeenCalledExactlyOnceWith(initial);
     expect(store.getState()).toBe(replacement);
     expect(initial).not.toHaveBeenCalled();
     expect(replacement).not.toHaveBeenCalled();
