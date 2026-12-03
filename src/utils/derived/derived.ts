@@ -1,5 +1,5 @@
-import type { ReadableStore, Selector, Snapshot, StoreApi } from "../../core/index.js";
-import type { DisposableReadableStore } from "../lifecycle/index.js";
+import type { ReadableStore, Selector, Snapshot, WritableStore } from "../../core/index.js";
+import type { DisposableReadableStore, DisposableWritableStore } from "../lifecycle/index.js";
 import { withLifecycle } from "../lifecycle/index.js";
 import { DerivedConnection } from "./DerivedConnection.js";
 import type { DerivedOptions, DerivedSource, IdentityDerivedOptions } from "./DerivedState.js";
@@ -14,14 +14,6 @@ export type SourceValues<Sources extends readonly DerivedSource[]> = {
     ? Snapshot<State>
     : never;
 };
-
-/** A disposable derived view whose writes update a single source through middleware. */
-export interface WritableDerivedStore<T> extends DisposableReadableStore<T> {
-  /** Writes a literal value, including function values, back to the source. */
-  set(value: T): void;
-  /** Computes a new selection and immutably writes it back to the source. */
-  update(updater: (previous: T) => T): void;
-}
 
 /**
  * @description Lazily derives a view from one source or a readonly tuple of sources.
@@ -47,7 +39,7 @@ export interface WritableDerivedStore<T> extends DisposableReadableStore<T> {
  * @param {"identity" | "shallow"} [options.tracking] - Input comparison strategy; defaults to identity.
  * @param {EqualityFn<Selection>} [options.equalityFn] - Output comparison; defaults to Object.is.
  * @param {number} [options.cacheSize] - Identity-only positive input-tuple cache bound; defaults to one.
- * @returns {DisposableReadableStore<Selection> | WritableDerivedStore<Selection>} An independently disposable view with the following operations.
+ * @returns {DisposableReadableStore<Selection> | DisposableWritableStore<Selection>} An independently disposable view with the following operations.
  * - getState `() => Snapshot<Selection>` - Reads the current selection.
  * - getInitialState `() => Snapshot<Selection>` - Reads the initial selection.
  * - subscribe `(listener: Listener) => Unsubscribe` - Subscribes without an immediate callback.
@@ -86,11 +78,11 @@ export interface WritableDerivedStore<T> extends DisposableReadableStore<T> {
  * label.dispose();
  */
 export function derived<State, Selection>(
-  source: NoInfer<ReadableStore<State>> & Pick<StoreApi<State>, "update">,
+  source: NoInfer<ReadableStore<State>> & Pick<WritableStore<State>, "update">,
   compute: Selector<State, Selection>,
   write: (state: State, value: Selection) => State,
   options?: IdentityDerivedOptions<Selection>
-): WritableDerivedStore<Selection>;
+): DisposableWritableStore<Selection>;
 export function derived<State, Selection>(
   source: ReadableStore<State>,
   compute: (state: Snapshot<State>) => Selection,
@@ -105,11 +97,11 @@ export function derived<
   options?: IdentityDerivedOptions<Selection>
 ): DisposableReadableStore<Selection>;
 export function derived<State, Selection>(
-  sources: (ReadableStore<State> & Partial<Pick<StoreApi<State>, "update">>) | readonly DerivedSource[],
+  sources: (ReadableStore<State> & Partial<Pick<WritableStore<State>, "update">>) | readonly DerivedSource[],
   compute: (states: never) => Selection,
   writeOrOptions?: ((state: State, value: Selection) => State) | DerivedOptions<Selection>,
   options: DerivedOptions<Selection> = {}
-): DisposableReadableStore<Selection> | WritableDerivedStore<Selection> {
+): DisposableReadableStore<Selection> | DisposableWritableStore<Selection> {
   const multiple = Array.isArray(sources);
   const writable = typeof writeOrOptions === "function";
   const derivedOptions = writable ? options : writeOrOptions ?? {};
@@ -125,7 +117,7 @@ export function derived<State, Selection>(
   if (typeof writeOrOptions === "function") {
     const sourceUpdate = multiple
       ? undefined
-      : (sources as Partial<Pick<StoreApi<State>, "update">>).update;
+      : (sources as Partial<Pick<WritableStore<State>, "update">>).update;
     if (typeof sourceUpdate !== "function") {
       throw new TypeError("Writable derived requires a writable single source");
     }

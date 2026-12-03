@@ -1,8 +1,8 @@
-import type { Selector, Snapshot, StoreApi } from "../../core/index.js";
+import type { Selector, Snapshot, WritableStore } from "../../core/index.js";
 
 type ParentUpdate<State> = {
   readonly receiver: object;
-  readonly update: StoreApi<State>["update"];
+  readonly update: WritableStore<State>["update"];
 };
 
 /**
@@ -22,7 +22,7 @@ export class DerivedWriter<State, Selection> {
    * @description Retains the parent's original update method and the selection projections.
    * @param {ParentUpdate<State>} parent - Method captured when the writable derived view was created.
    * @param {object} parent.receiver - Parent used as the method receiver.
-   * @param {StoreApi<State>["update"]} parent.update - Submits an updater through parent middleware.
+   * @param {WritableStore<State>["update"]} parent.update - Submits an updater through the parent.
    * @param {Selector<State, Selection>} read - Selects from the state supplied when the parent executes the updater.
    * @param {(state: State, value: Selection) => State} write - Returns the parent state with a changed selection.
    * @example

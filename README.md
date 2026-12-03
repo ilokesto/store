@@ -35,7 +35,10 @@ writable derived views. A function passed to `set()` is stored as a literal,
 whereas a function passed to `update()` computes the next state.
 Replace `focus(source, read)` with `derived(source, read)` and
 `focus(source, read, write, options?)` with `derived(source, read, write, options?)`.
-The `WritableFocus` type becomes `WritableDerivedStore`.
+The `WritableFocus` type becomes `DisposableWritableStore`.
+Replace `StoreApi` with `WritableStore` and `WritableDerivedStore` with
+`DisposableWritableStore`. The structural writable contract contains reads,
+subscriptions, `set`, and `update`; middleware registration remains on `Store`.
 Replace `trackedDerived(source, read, options?)` with
 `derived(source, read, { ...options, tracking: "shallow" })`;
 `TrackedDerivedOptions` is replaced by `DerivedOptions`.
@@ -152,6 +155,10 @@ does not change a continuation already captured by an earlier write.
 | `createStoreFamily` | `@ilokesto/store/utils` | Cache stores by key with explicit removal and disposal. |
 
 Dispose owned views and store families when they are no longer needed.
+Use `ReadableStore` and `WritableStore` from the core entry point to accept
+structural store capabilities. Use `DisposableReadableStore` and
+`DisposableWritableStore` from `/utils` when a caller also owns `dispose()`.
+A writable derived view implements `DisposableWritableStore`.
 `derived` defaults to `tracking: "identity"` with optional `cacheSize`.
 Use `tracking: "shallow"` on a single read-only view to observe root-property
 reads on plain objects or arrays; nested values are compared by reference.

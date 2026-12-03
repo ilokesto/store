@@ -2,7 +2,7 @@
 "@ilokesto/store": major
 ---
 
-Remove `setState` from `Store`, `StoreApi`, and writable derived views.
+Remove `setState` from `Store`, `WritableStore`, and writable derived views.
 Use `set(value)` for literal replacement and `update(updater)` for computation.
 
 ```ts

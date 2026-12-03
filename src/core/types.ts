@@ -148,19 +148,17 @@ export interface ReadableStore<T> {
 }
 
 /**
- * Structural writable store contract, including middleware registration.
+ * Structural readable and writable store contract, independent of middleware registration.
  * @example
- * const writable: StoreApi<number> = new Store(0);
+ * const writable: WritableStore<number> = new Store(0);
  * writable.update(previous => previous + 1);
  * writable.getState(); // 1
  */
-export interface StoreApi<T> extends ReadableStore<T> {
-  /** Sends a literal replacement, including callable values, through middleware. */
+export interface WritableStore<T> extends ReadableStore<T> {
+  /** Replaces a value, including callable values stored as literals. */
   set(value: T): void;
-  /** Sends an updater through middleware; returning the same value skips a commit. */
+  /** Computes the next value from the previous value. */
   update(updater: (previousState: T) => T): void;
-  /** Registers middleware at the specified end and returns an independent idempotent remover. */
-  addMiddleware(middleware: Middleware<T>, options: MiddlewareOptions): () => void;
 }
 
 /**

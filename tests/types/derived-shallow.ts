@@ -66,5 +66,5 @@ type ShallowWrite = (
   read: (state: number) => number,
   write: (state: number, value: number) => number,
   options: { tracking: "shallow" }
-) => import("../../src/utils/index").WritableDerivedStore<number>;
+) => import("../../src/utils/index").DisposableWritableStore<number>;
 expectTypeOf<typeof derived extends ShallowWrite ? true : false>().toEqualTypeOf<false>();

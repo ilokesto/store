@@ -1,4 +1,4 @@
-import type { ReadableStore } from "../../core/index.js";
+import type { ReadableStore, WritableStore } from "../../core/index.js";
 import { LifecycleController } from "./LifecycleController.js";
 import type { LifecycleStart } from "./LifecycleController.js";
 
@@ -9,6 +9,9 @@ export interface DisposableReadableStore<T> extends ReadableStore<T> {
   /** Terminal and idempotent; future reads and subscriptions throw. */
   dispose(): void;
 }
+
+/** A writable view whose owner can terminate its reads, writes, and subscriptions. */
+export interface DisposableWritableStore<T> extends WritableStore<T>, DisposableReadableStore<T> {}
 
 /**
  * @description Adds first-subscription startup and last-unsubscription cleanup to a readable.
