@@ -23,7 +23,7 @@ pnpm add @ilokesto/store
 
 하나의 패키지에서 두 개의 공개 진입점을 제공합니다.
 
-- `@ilokesto/store`: `Store`, `batch` 및 코어 타입.
+- `@ilokesto/store`: `Store` 및 코어 타입.
 - `@ilokesto/store/utils`: 스토어 조합 유틸리티 및 해당 타입.
 
 ### v2에서 v3로 마이그레이션
@@ -62,7 +62,7 @@ pnpm add @ilokesto/store
 `Store` 생성자와 상태 관리 동작은 유지됩니다. 추가 패키지 설치는 필요하지 않습니다.
 
 ```ts
-import { Store, batch } from '@ilokesto/store';
+import { Store } from '@ilokesto/store';
 import { derived } from '@ilokesto/store/utils';
 
 const counter = new Store({ count: 0 });
@@ -73,7 +73,7 @@ const count = derived(
 );
 const doubled = derived(count, value => value * 2);
 
-batch(() => {
+Store.batch(() => {
   count.set(1);
   count.update(value => value + 1);
 });
@@ -161,7 +161,7 @@ store.getState(); // 3
 
 | API | 진입점 | 용도 |
 | --- | --- | --- |
-| `batch` | `@ilokesto/store` | 동기 쓰기의 일반 알림을 합칩니다. 커밋 관찰자는 개별 커밋을 받습니다. |
+| `Store.batch()` | `@ilokesto/store` | 동기 쓰기의 일반 알림을 합칩니다. 커밋 관찰자는 개별 커밋을 받습니다. |
 | `derived` | `@ilokesto/store/utils` | 하나 이상의 스토어에서 지연 계산되는 읽기 전용 뷰를 만들며, 단일 쓰기 가능한 원본에 불변 방식으로 값을 반영할 수도 있습니다. |
 | `withLifecycle` | `@ilokesto/store/utils` | 첫 구독에 리소스를 획득하고 마지막 구독 해제에 정리합니다. |
 | `createStoreFamily` | `@ilokesto/store/utils` | 키별로 스토어를 캐싱하고 명시적으로 제거·정리합니다. |

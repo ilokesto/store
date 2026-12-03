@@ -2,6 +2,7 @@ import { MiddlewarePipeline } from "./MiddlewarePipeline.js";
 import { NotificationDispatcher } from "./NotificationDispatcher.js";
 import { StateContainer } from "./StateContainer.js";
 import { SubscriptionRegistry } from "./SubscriptionRegistry.js";
+import { Scheduler } from "../shared/index.js";
 import type {
     Middleware,
     MiddlewareOptions,
@@ -44,6 +45,34 @@ export class Store<T> extends StateContainer<T> implements ReadableStore<T>, Wri
   private readonly subscriptions = new SubscriptionRegistry<T>(() => super.getState());
   private readonly notifications = new NotificationDispatcher<T>();
   private readonly middlewares = new MiddlewarePipeline<T>(action => this.applyState(action));
+
+  /**
+   * @description Coalesces ordinary notifications until the outermost synchronous callback ends.
+   * Writes and commit observers remain immediate; errors never roll state back.
+   * Promise-returning callbacks are rejected by the type contract. Async work after
+   * a callback returns is outside the batch.
+   * @param {() => Result} callback - Synchronous work whose writes share deferred delivery.
+   * @returns {Result} Callback result after deferred notifications finish.
+   * @example
+   * import { Store } from "@ilokesto/store";
+   *
+   * const store = new Store(0);
+   * const observed: number[] = [];
+   * const stop = store.subscribe(() => observed.push(store.getState()));
+   * Store.batch(() => {
+   *   store.set(1);
+   *   store.set(2);
+   * });
+   * // observed: [2]
+   * stop();
+   */
+  static batch<Result>(
+    callback: () => Result & (
+      Extract<Result, PromiseLike<unknown>> extends never ? unknown : never
+    )
+  ): Result {
+    return Scheduler.runBatch(callback);
+  }
 
   /**
    * @description Observes captured commits before ordinary subscribers, in FIFO order.
