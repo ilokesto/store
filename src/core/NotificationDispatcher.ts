@@ -49,18 +49,18 @@ export class NotificationDispatcher<T> {
     this.flushNotifications();
   }
 
-  private flushNotifications(initial?: BatchedNotification<T>): void {
+  private flushNotifications(deferredNotification?: BatchedNotification<T>): void {
     if (!this.notifying) {
-      Scheduler.runNotifications(() => this.deliverNotifications(initial));
+      Scheduler.runNotifications(() => this.deliverNotifications(deferredNotification));
     }
   }
 
-  private deliverNotifications(initial?: BatchedNotification<T>): void {
+  private deliverNotifications(deferredNotification?: BatchedNotification<T>): void {
     this.notifying = true;
     const errors: unknown[] = [];
     try {
-      if (initial !== undefined) {
-        NotificationDispatcher.deliverTargets(initial.state, initial.stateSubscriptions, errors);
+      if (deferredNotification !== undefined) {
+        NotificationDispatcher.deliverTargets(deferredNotification.state, deferredNotification.stateSubscriptions, errors);
       }
       // Reentrant commits append to this queue; they never recurse into delivery.
       for (const notification of this.notifications) {
