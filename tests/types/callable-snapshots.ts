@@ -5,7 +5,7 @@ import {
     derived,
     withLifecycle,
 } from "../../src/utils/index";
-import { memoizeSelector } from "../../src/utils/derived/memoizeSelector";
+import { SelectorCache } from "../../src/utils/derived/SelectorCache";
 
 type Callback = (value: number) => string;
 const callback: Callback = value => `${value}`;
@@ -48,10 +48,10 @@ const writable = derived(new Store({ callback }), state => state.callback,
 expectTypeOf(writable.getState()(1)).toEqualTypeOf<string>();
 expectTypeOf(writable.getInitialState()(1)).toEqualTypeOf<string>();
 
-const memoized = memoizeSelector<Callback, string>(fn => fn(1), {
+const memoized = new SelectorCache<Callback, string>(fn => fn(1), {
   equalityFn: (previous, next) => previous(1) === next(1),
 });
-expectTypeOf(memoized(callback)).toEqualTypeOf<string>();
+expectTypeOf(memoized.evaluate(callback)).toEqualTypeOf<string>();
 
 const nullable = new Store<Callback | null>(null);
 expectTypeOf(nullable.getState()).toEqualTypeOf<Callback | null>();

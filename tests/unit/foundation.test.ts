@@ -5,7 +5,7 @@ import {
   derived,
   withLifecycle,
 } from "../../src/utils/index";
-import { memoizeSelector } from "../../src/utils/derived/memoizeSelector";
+import { SelectorCache } from "../../src/utils/derived/SelectorCache";
 import type { DisposableStore } from "../../src/utils/index";
 
 describe("batch", () => {
@@ -553,27 +553,27 @@ describe("derived", () => {
   });
 });
 
-describe("memoizeSelector", () => {
-  it("memoizeSelector: bounded LRU and clear -> independent caches retain only recent results", () => {
+describe("SelectorCache", () => {
+  it("SelectorCache: bounded LRU and clear -> independent caches retain only recent results", () => {
     const compute = vi.fn((value: number) => ({ value }));
-    const first = memoizeSelector(compute, { maxSize: 2 });
-    const second = memoizeSelector(compute);
-    const one = first(1);
-    first(2);
-    expect(first(1)).toBe(one);
-    first(3);
+    const first = new SelectorCache(compute, { maxSize: 2 });
+    const second = new SelectorCache(compute);
+    const one = first.evaluate(1);
+    first.evaluate(2);
+    expect(first.evaluate(1)).toBe(one);
+    first.evaluate(3);
 
-    first(2);
-    second(1);
+    first.evaluate(2);
+    second.evaluate(1);
     first.clear();
 
     expect(compute.mock.calls).toEqual([[1], [2], [3], [2], [1]]);
     expect(first.size).toBe(0);
     expect(second.size).toBe(1);
-    expect(first(1)).not.toBe(one);
+    expect(first.evaluate(1)).not.toBe(one);
   });
 
-  it("memoizeSelector: custom input equality and failures -> equal hits reuse and failures retry", () => {
+  it("SelectorCache: custom input equality and failures -> equal hits reuse and failures retry", () => {
     const failure = new Error("compute");
     const compute = vi.fn((input: Readonly<{ id: number }>) => {
       if (input.id === 2) {
@@ -581,23 +581,23 @@ describe("memoizeSelector", () => {
       }
       return { id: input.id };
     });
-    const select = memoizeSelector(compute, {
+    const select = new SelectorCache(compute, {
       equalityFn: (previous, next) => previous.id === next.id,
     });
-    const initial = select({ id: 1 });
+    const initial = select.evaluate({ id: 1 });
 
-    expect(select({ id: 1 })).toBe(initial);
-    expect(() => select({ id: 2 })).toThrow(failure);
-    expect(() => select({ id: 2 })).toThrow(failure);
+    expect(select.evaluate({ id: 1 })).toBe(initial);
+    expect(() => select.evaluate({ id: 2 })).toThrow(failure);
+    expect(() => select.evaluate({ id: 2 })).toThrow(failure);
 
     expect(select.size).toBe(1);
     expect(compute).toHaveBeenCalledTimes(3);
   });
 
   it.each([0, -1, 1.5, Infinity, NaN])(
-    "memoizeSelector: invalid capacity %s -> rejects an unbounded or unusable cache",
+    "SelectorCache: invalid capacity %s -> rejects an unbounded or unusable cache",
     maxSize => {
-      expect(() => memoizeSelector((value: number) => value, { maxSize })).toThrow(RangeError);
+      expect(() => new SelectorCache((value: number) => value, { maxSize })).toThrow(RangeError);
       expect(() => derived(new Store(0), value => value, { cacheSize: maxSize })).toThrow(RangeError);
     }
   );

@@ -4,7 +4,7 @@ import {
   derived,
   withLifecycle,
 } from "../../src/utils/index";
-import { memoizeSelector } from "../../src/utils/derived/memoizeSelector";
+import { SelectorCache } from "../../src/utils/derived/SelectorCache";
 import type { ReadableStore, SubscribableStore } from "../../src/index";
 
 describe("derived shallow", () => {
@@ -441,7 +441,8 @@ describe("derived shallow", () => {
     const trackedCompute = vi.fn((state: Readonly<{ count: number }>) => state.count * 2);
     const memoCompute = vi.fn((state: Readonly<{ count: number }>) => state.count * 2);
     const tracked = derived(source, trackedCompute, { tracking: "shallow" });
-    const memoized = derived(source, memoizeSelector(memoCompute));
+    const cache = new SelectorCache(memoCompute);
+    const memoized = derived(source, state => cache.evaluate(state));
     const trackedDelivery = vi.fn();
     const memoDelivery = vi.fn();
     tracked.subscribe(trackedDelivery);
@@ -462,7 +463,8 @@ describe("derived shallow", () => {
     const source = new Store({ count: 1, other: 0 });
     const compute = (state: Readonly<{ count: number }>) => ({ doubled: state.count * 2 });
     const tracked = derived(source, compute, { tracking: "shallow" });
-    const memoized = derived(source, memoizeSelector(compute));
+    const cache = new SelectorCache(compute);
+    const memoized = derived(source, state => cache.evaluate(state));
     const trackedDelivery = vi.fn();
     const memoDelivery = vi.fn();
     tracked.subscribe(trackedDelivery);
