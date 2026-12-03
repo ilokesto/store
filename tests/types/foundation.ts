@@ -1,11 +1,11 @@
 import { expectTypeOf } from "vitest";
-import { batch, createStore } from "../../src/index";
+import { batch, Store } from "../../src/index";
 import type { ReadableStore } from "../../src/index";
 import { derived, memoizeSelector, withLifecycle } from "../../src/utils/index";
 import type { DisposableReadableStore } from "../../src/utils/index";
 
-const count = createStore(1);
-const label = createStore({ label: "item" });
+const count = new Store(1);
+const label = new Store({ label: "item" });
 const single = derived(count, value => {
   expectTypeOf(value).toEqualTypeOf<number>();
   return `${value}`;
@@ -27,8 +27,8 @@ const inlineTuple = derived([count, label], ([value, item]) => {
 });
 expectTypeOf(inlineTuple.getState()).toEqualTypeOf<number>();
 
-const nullable = createStore<{ id: number } | null>(null);
-const optional = createStore<string | undefined>(undefined);
+const nullable = new Store<{ id: number } | null>(null);
+const optional = new Store<string | undefined>(undefined);
 const nullableTuple = derived([nullable, optional], ([item, text]) => {
   expectTypeOf(item).toEqualTypeOf<Readonly<{ id: number }> | null>();
   expectTypeOf(text).toEqualTypeOf<string | undefined>();

@@ -52,7 +52,8 @@ export class Store<T> implements StoreApi<T> {
    * @description Returns the latest committed value without cloning or freezing it.
    * @returns {Snapshot<T>} Latest committed snapshot, not a frozen copy.
    * @example
-   * const count = createStore(1).getState();
+   * const store = new Store(1);
+   * const state = store.getState(); // 1
    */
   getState(): Snapshot<T> {
     return this.state.getState();
@@ -62,7 +63,7 @@ export class Store<T> implements StoreApi<T> {
    * @description Returns the original constructor value, even after later replacements.
    * @returns {Snapshot<T>} Original snapshot retained at construction.
    * @example
-   * const store = createStore(1);
+   * const store = new Store(1);
    * store.set(2);
    * const initial = store.getInitialState(); // 1
    */
@@ -110,7 +111,7 @@ export class Store<T> implements StoreApi<T> {
    * Middleware may delay, transform or discard the action.
    * @param {SetStateAction<T>} nextState - Replacement or updater passed through middleware.
    * @example
-   * const store = createStore(0);
+   * const store = new Store(0);
    * store.setState(previous => previous + 1);
    */
   setState(nextState: SetStateAction<T>): void {
@@ -122,7 +123,7 @@ export class Store<T> implements StoreApi<T> {
    * Non-callable replacements reach middleware unchanged, as with `setState(value)`.
    * @param {T} value - Literal replacement, including callable values.
    * @example
-   * const store = createStore(() => "initial");
+   * const store = new Store(() => "initial");
    * store.set(() => "replacement");
    */
   set(value: T): void {
@@ -133,7 +134,7 @@ export class Store<T> implements StoreApi<T> {
    * @description Computes a replacement through the same middleware pipeline as `setState`.
    * @param {(previousState: T) => T} updater - Computes the next state from the current state.
    * @example
-   * const store = createStore(0);
+   * const store = new Store(0);
    * store.update(previous => previous + 1);
    */
   update(updater: (previousState: T) => T): void {
@@ -184,7 +185,7 @@ export class Store<T> implements StoreApi<T> {
    * @param {EqualityFn<Selection>} [equalityFn] - Comparison that skips equal selections; defaults to Object.is.
    * @returns {Unsubscribe} Idempotent disposer for this selected subscription.
    * @example
-   * const store = createStore({ count: 0 });
+   * const store = new Store({ count: 0 });
    * const unsubscribe = store.subscribeSelector(
    *   state => state.count,
    *   (next, previous) => record(next, previous),
@@ -204,17 +205,4 @@ export class Store<T> implements StoreApi<T> {
       this.notifications.enqueue(commit, this.subscriptions.capture());
     }
   }
-}
-
-/**
- * @description Creates a fresh {@link Store}; the argument is always the initial value.
- * Functions are stored rather than called as lazy initializers.
- * @param {T} initialState - Original value retained by `getInitialState()`.
- * @returns {Store<T>} An independent store with no subscriptions or middleware.
- * @example
- * const store = createStore({ count: 0 });
- * store.update(state => ({ count: state.count + 1 }));
- */
-export function createStore<T>(initialState: T): Store<T> {
-  return new Store(initialState);
 }

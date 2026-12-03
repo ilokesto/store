@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { batch, createStore } from "../../src/index";
+import { batch, Store } from "../../src/index";
 import type { Middleware, ReadableStore } from "../../src/index";
 import { createStoreFamily, focus, withLifecycle } from "../../src/utils/index";
 import type { StoreFamily } from "../../src/utils/index";
@@ -7,7 +7,7 @@ import type { StoreFamily } from "../../src/utils/index";
 describe("focus", () => {
   it("focus: nested immutable writes -> parent middleware and untouched references are preserved", () => {
     const initial = { user: { name: "Ada", age: 30 }, items: [1] };
-    const parent = createStore(initial);
+    const parent = new Store(initial);
     const middleware = vi.fn((action, next) => next(action));
     parent.pushMiddleware(middleware);
     const name = focus(parent, state => state.user.name,
@@ -26,7 +26,7 @@ describe("focus", () => {
   });
 
   it("focus: middleware delays writes -> updater uses the latest parent and selected value", () => {
-    const parent = createStore({ count: 1, other: 0 });
+    const parent = new Store({ count: 1, other: 0 });
     const pending: Array<() => void> = [];
     parent.pushMiddleware((action, next) => pending.push(() => next(action)));
     const count = focus(parent, state => state.count,
@@ -41,7 +41,7 @@ describe("focus", () => {
   });
 
   it("focus: blocked middleware -> write-back and notification never run", () => {
-    const parent = createStore({ count: 1 });
+    const parent = new Store({ count: 1 });
     const write = vi.fn((state, count: number) => ({ ...state, count }));
     parent.pushMiddleware(() => undefined);
     const count = focus(parent, state => state.count, write);
@@ -57,7 +57,7 @@ describe("focus", () => {
   });
 
   it("focus: same selection and unrelated parent updates -> no write-back or delivery", () => {
-    const parent = createStore({ count: 1, other: 0 });
+    const parent = new Store({ count: 1, other: 0 });
     const write = vi.fn((state, count: number) => ({ ...state, count }));
     const count = focus(parent, state => state.count, write);
     const listener = vi.fn();
@@ -75,7 +75,7 @@ describe("focus", () => {
   it("focus: function selection -> set stores literals and update transforms values", () => {
     const initial = () => 1;
     const replacement = () => 2;
-    const parent = createStore({ callback: initial });
+    const parent = new Store({ callback: initial });
     const callback = focus(parent, state => state.callback,
       (state, callback) => ({ ...state, callback }));
 
@@ -88,7 +88,7 @@ describe("focus", () => {
   });
 
   it("focus: optional selection -> caller explicitly creates and deletes missing values", () => {
-    const parent = createStore<{ user?: { name: string } }>({});
+    const parent = new Store<{ user?: { name: string } }>({});
     const name = focus(parent, state => state.user?.name,
       (_state, name) => name === undefined ? {} : { user: { name } });
 
@@ -101,7 +101,7 @@ describe("focus", () => {
   });
 
   it("focus: readonly parent -> exposes only disposable readable methods and output equality", () => {
-    const parent = createStore({ count: 1 });
+    const parent = new Store({ count: 1 });
     const readable: ReadableStore<{ count: number }> = parent;
     const parity = focus(readable, state => ({ parity: state.count % 2 }), {
       equalityFn: (previous, next) => previous.parity === next.parity,
@@ -121,7 +121,7 @@ describe("focus", () => {
   });
 
   it("focus: reentrant writes and duplicate listeners -> FIFO baselines and independent removal", () => {
-    const parent = createStore({ count: 0 });
+    const parent = new Store({ count: 0 });
     const count = focus(parent, state => state.count,
       (state, count) => ({ ...state, count }));
     const observed: number[][] = [];
@@ -143,7 +143,7 @@ describe("focus", () => {
   });
 
   it("focus: disposal during batch -> pending notifications and all writes become terminal", () => {
-    const parent = createStore({ count: 0 });
+    const parent = new Store({ count: 0 });
     const count = focus(parent, state => state.count,
       (state, count) => ({ ...state, count }));
     const listener = vi.fn();
@@ -166,7 +166,7 @@ describe("focus", () => {
   });
 
   it("focus: queued middleware action after disposal -> parent remains unchanged", () => {
-    const parent = createStore({ count: 0 });
+    const parent = new Store({ count: 0 });
     let queued: (() => void) | undefined;
     parent.pushMiddleware((action, next) => { queued = () => next(action); });
     const count = focus(parent, state => state.count,
@@ -180,7 +180,7 @@ describe("focus", () => {
   });
 
   it("focus: nested views -> writes traverse the root middleware once", () => {
-    const parent = createStore({ user: { name: "Ada" }, other: 1 });
+    const parent = new Store({ user: { name: "Ada" }, other: 1 });
     const middleware = vi.fn<Middleware<{ user: { name: string }; other: number }>>(
       (action, next) => next(action)
     );
@@ -200,7 +200,7 @@ describe("focus", () => {
 
 describe("createStoreFamily", () => {
   it("createStoreFamily: primitive and object keys -> caches by SameValueZero and reference identity", () => {
-    const create = vi.fn((key: unknown) => createStore(key));
+    const create = vi.fn((key: unknown) => new Store(key));
     const family = createStoreFamily(create);
     const object = { id: 1 };
 
@@ -216,7 +216,7 @@ describe("createStoreFamily", () => {
 
   it("createStoreFamily: remove and clear -> callbacks run once and lookups create fresh instances", () => {
     const events: string[] = [];
-    const family = createStoreFamily((key: string) => createStore(key), {
+    const family = createStoreFamily((key: string) => new Store(key), {
       onCreate: (_instance, key) => events.push(`create:${key}`),
       onRemove: (_instance, key) => events.push(`remove:${key}`),
     });
@@ -236,7 +236,7 @@ describe("createStoreFamily", () => {
   });
 
   it("createStoreFamily: active focused entries removed in batch -> resources and pending deliveries release", () => {
-    const parent = createStore({ count: 0 });
+    const parent = new Store({ count: 0 });
     const cleanup = vi.fn();
     const input = withLifecycle(parent, () => cleanup);
     const family = createStoreFamily((_key: string) => focus(input, state => state.count));
@@ -262,7 +262,7 @@ describe("createStoreFamily", () => {
     const cleanup = vi.fn();
     const removed = vi.fn();
     const family = createStoreFamily((key: string) => ({
-      ...withLifecycle(createStore(key), () => undefined),
+      ...withLifecycle(new Store(key), () => undefined),
       dispose() {
         cleanup(key);
         throw new Error(key);
@@ -285,7 +285,7 @@ describe("createStoreFamily", () => {
     const removed = vi.fn();
     let fail = true;
     const family = createStoreFamily((key: string) => ({
-      ...withLifecycle(createStore(key), () => undefined),
+      ...withLifecycle(new Store(key), () => undefined),
       dispose: cleanup,
     }), {
       onCreate: () => { if (fail) throw new Error("creation"); },
@@ -304,8 +304,8 @@ describe("createStoreFamily", () => {
 
   it("createStoreFamily: reentrant callback lookup -> cached entry is visible before onCreate", () => {
     const observed: unknown[] = [];
-    const family: StoreFamily<string, ReturnType<typeof createStore<string>>> =
-      createStoreFamily((key: string) => createStore(key), {
+    const family: StoreFamily<string, Store<string>> =
+      createStoreFamily((key: string) => new Store(key), {
         onCreate: (instance, key) => observed.push(family.get(key) === instance),
       });
 
@@ -317,8 +317,8 @@ describe("createStoreFamily", () => {
 
   it("createStoreFamily: clear cleanup recreates key -> new ownership survives the snapshot clear", () => {
     let recreate = true;
-    const family: StoreFamily<string, ReturnType<typeof createStore<string>>> =
-      createStoreFamily((key: string) => createStore(key), {
+    const family: StoreFamily<string, Store<string>> =
+      createStoreFamily((key: string) => new Store(key), {
         onRemove: (_instance, key) => {
           if (recreate) {
             recreate = false;
@@ -337,8 +337,8 @@ describe("createStoreFamily", () => {
 
   it("createStoreFamily: recursive factory and factory failure -> no partial entries and retry works", () => {
     let recurse = true;
-    const family: StoreFamily<string, ReturnType<typeof createStore<string>>> =
-      createStoreFamily((key: string) => recurse ? family.get(key) : createStore(key));
+    const family: StoreFamily<string, Store<string>> =
+      createStoreFamily((key: string) => recurse ? family.get(key) : new Store(key));
 
     expect(() => family.get("one")).toThrow("Recursive");
 
@@ -353,7 +353,7 @@ describe("createStoreFamily", () => {
     const family: StoreFamily<string, ReadableStore<string> & { dispose(): void }> =
       createStoreFamily((key: string) => {
         family.dispose();
-        return { ...withLifecycle(createStore(key), () => undefined), dispose: cleanup };
+        return { ...withLifecycle(new Store(key), () => undefined), dispose: cleanup };
       });
 
     expect(() => family.get("one")).toThrow("disposed");
@@ -367,7 +367,7 @@ describe("createStoreFamily", () => {
     const cleanup = vi.fn();
     const family: StoreFamily<string, ReadableStore<string> & { dispose(): void }> =
       createStoreFamily((key: string) => ({
-        ...withLifecycle(createStore(key), () => undefined),
+        ...withLifecycle(new Store(key), () => undefined),
         dispose: cleanup,
       }), { onCreate: () => family.dispose() });
 

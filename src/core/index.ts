@@ -1,4 +1,4 @@
-export { Store, createStore } from "./Store.js";
+export { Store } from "./Store.js";
 export { batch } from "./scheduling/index.js";
 export type {
   Listener,

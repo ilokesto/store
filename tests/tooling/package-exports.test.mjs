@@ -4,7 +4,7 @@ import * as core from '@ilokesto/store';
 import * as utils from '@ilokesto/store/utils';
 
 test('package exports: core and utils entry points -> expose disjoint public APIs', () => {
-  assert.deepEqual(Object.keys(core).sort(), ['Store', 'batch', 'createStore']);
+  assert.deepEqual(Object.keys(core).sort(), ['Store', 'batch']);
   assert.deepEqual(Object.keys(utils).sort(), [
     'createStoreFamily', 'derived', 'focus', 'memoizeSelector', 'trackedDerived', 'withLifecycle',
   ]);
@@ -22,7 +22,7 @@ test('package exports: internal paths -> reject direct imports', async () => {
 });
 
 test('package exports: batched core writes -> utils derived publishes only the final value', () => {
-  const source = core.createStore(0);
+  const source = new core.Store(0);
   const view = utils.derived(source, value => value * 2);
   const observed = [];
   view.subscribeSelector(value => value, value => observed.push(value));

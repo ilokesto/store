@@ -1,4 +1,8 @@
-export { Store, createStore, batch } from "@ilokesto/store";
+import { expectTypeOf } from "vitest";
+
+expectTypeOf<keyof typeof import("@ilokesto/store")>().toEqualTypeOf<"Store" | "batch">();
+
+export { Store, batch } from "@ilokesto/store";
 export {
   derived,
   focus,

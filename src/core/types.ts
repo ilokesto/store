@@ -78,7 +78,7 @@ export type Middleware<T> = (
  * Structural read/subscription contract for framework bindings and consumers.
  * Readonly snapshots are shallow types, not cloned or frozen runtime values.
  * @example
- * const readable: ReadableStore<number> = createStore(0);
+ * const readable: ReadableStore<number> = new Store(0);
  * readable.subscribeSelector(value => value, (next, previous) => record(next, previous));
  */
 export interface ReadableStore<T> {
@@ -103,7 +103,7 @@ export interface ReadableStore<T> {
 /**
  * Structural writable store contract, including middleware registration.
  * @example
- * const writable: StoreApi<number> = createStore(0);
+ * const writable: StoreApi<number> = new Store(0);
  * writable.update(previous => previous + 1);
  */
 export interface StoreApi<T> extends ReadableStore<T> {

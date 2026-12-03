@@ -7,7 +7,7 @@ A small, framework-independent TypeScript store for immutable state and selector
 
 [한국어](./README.ko.md)
 
-- Create typed stores with `createStore()` or `Store<T>`.
+- Create typed stores with `new Store<T>()`.
 - Subscribe to the whole state or a selection, with explicit cleanup and equality.
 - Compose middleware around writes without a framework runtime dependency.
 
@@ -23,17 +23,20 @@ Or use `npm install @ilokesto/store`. The package ships ESM and TypeScript decla
 
 One package provides two public entry points:
 
-- `@ilokesto/store`: `Store`, `createStore`, `batch`, and core types.
+- `@ilokesto/store`: `Store`, `batch`, and core types.
 - `@ilokesto/store/utils`: store composition utilities and their types.
 
 ### Migrating from v2 to v3
 
-Move utility imports from the package root to `/utils`. Core imports, function
-signatures, and runtime behavior are unchanged. No additional package is needed.
+Replace `createStore(initialState)` with `new Store(initialState)` and move
+utility imports from the package root to `/utils`. The `Store` constructor
+and state management behavior are unchanged. No additional package is needed.
 
 ```ts
-import { createStore, batch } from '@ilokesto/store';
+import { Store, batch } from '@ilokesto/store';
 import { derived, focus } from '@ilokesto/store/utils';
+
+const counter = new Store({ count: 0 });
 ```
 
 ## Quick start
@@ -41,13 +44,13 @@ import { derived, focus } from '@ilokesto/store/utils';
 Create a counter, observe its count, then release the subscription:
 
 ```ts
-import { createStore } from '@ilokesto/store';
+import { Store } from '@ilokesto/store';
 
 type CounterState = {
   count: number;
 };
 
-const counter = createStore<CounterState>({ count: 0 });
+const counter = new Store<CounterState>({ count: 0 });
 
 const unsubscribe = counter.subscribeSelector(
   state => state.count,

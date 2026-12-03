@@ -7,7 +7,7 @@
 
 [English](./README.md)
 
-- `createStore()` 또는 `Store<T>`로 타입이 있는 스토어를 만듭니다.
+- `new Store<T>()`로 타입이 있는 스토어를 만듭니다.
 - 명시적인 해제와 동등성 비교로 전체 상태나 선택한 값만 구독합니다.
 - 프레임워크 런타임 의존성 없이 쓰기 작업에 미들웨어를 조합합니다.
 
@@ -23,17 +23,20 @@ pnpm add @ilokesto/store
 
 하나의 패키지에서 두 개의 공개 진입점을 제공합니다.
 
-- `@ilokesto/store`: `Store`, `createStore`, `batch` 및 코어 타입.
+- `@ilokesto/store`: `Store`, `batch` 및 코어 타입.
 - `@ilokesto/store/utils`: 스토어 조합 유틸리티 및 해당 타입.
 
 ### v2에서 v3로 마이그레이션
 
+`createStore(initialState)`를 `new Store(initialState)`로 변경하고,
 기존 루트에서 가져오던 유틸리티를 `/utils` 경로에서 가져오도록 변경하세요.
-코어 import 경로, 함수 시그니처와 런타임 동작은 유지됩니다. 추가 패키지 설치는 필요하지 않습니다.
+`Store` 생성자와 상태 관리 동작은 유지됩니다. 추가 패키지 설치는 필요하지 않습니다.
 
 ```ts
-import { createStore, batch } from '@ilokesto/store';
+import { Store, batch } from '@ilokesto/store';
 import { derived, focus } from '@ilokesto/store/utils';
+
+const counter = new Store({ count: 0 });
 ```
 
 ## 빠른 시작
@@ -41,13 +44,13 @@ import { derived, focus } from '@ilokesto/store/utils';
 카운터를 만들고 count 변화를 구독한 뒤 구독을 해제합니다.
 
 ```ts
-import { createStore } from '@ilokesto/store';
+import { Store } from '@ilokesto/store';
 
 type CounterState = {
   count: number;
 };
 
-const counter = createStore<CounterState>({ count: 0 });
+const counter = new Store<CounterState>({ count: 0 });
 
 const unsubscribe = counter.subscribeSelector(
   state => state.count,
