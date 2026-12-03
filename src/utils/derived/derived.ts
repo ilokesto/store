@@ -1,5 +1,5 @@
-import type { ReadableStore, Selector, Snapshot, WritableStore } from "../../core/index.js";
-import type { DisposableReadableStore, DisposableWritableStore } from "../lifecycle/index.js";
+import type { ReadableStore, Selector, Snapshot, SubscribableStore, WritableStore } from "../../core/index.js";
+import type { DisposableStore } from "../lifecycle/index.js";
 import { withLifecycle } from "../lifecycle/index.js";
 import { DerivedConnection } from "./DerivedConnection.js";
 import type { DerivedOptions, DerivedSource, IdentityDerivedOptions } from "./DerivedState.js";
@@ -26,11 +26,10 @@ export type SourceValues<Sources extends readonly DerivedSource[]> = {
  * shallow tracking; their cache retains the last successful observation.
  * Supplying a write-back function creates a writable view of a single writable
  * source. Disposing any derived view never disposes its sources.
- * @param {ReadableStore<State>} source - Source of immutable snapshots and subscription ownership.
+ * @param {ReadableStore<State> & Pick<SubscribableStore<State>, "subscribe">} source - Source of immutable snapshots and invalidation subscriptions.
  * @param {() => Snapshot<State>} source.getState - Reads the latest committed snapshot.
  * @param {() => Snapshot<State>} source.getInitialState - Reads the original snapshot.
  * @param {(listener: Listener) => Unsubscribe} source.subscribe - Registers an invalidation callback and returns its disposer.
- * @param {ReadableStore<State>["subscribeSelector"]} source.subscribeSelector - Subscribes to selected snapshots with optional equality.
  * @param {(updater: (previousState: State) => State) => void} source.update - Required by the writable overload to commit source updates.
  * @param {Sources} sources - Readonly source tuple used by the tuple overload.
  * @param {((state: Snapshot<State>) => Selection) | ((states: SourceValues<Sources>) => Selection)} compute - Pure computation over one snapshot or the source tuple.
@@ -39,11 +38,11 @@ export type SourceValues<Sources extends readonly DerivedSource[]> = {
  * @param {"identity" | "shallow"} [options.tracking] - Input comparison strategy; defaults to identity.
  * @param {EqualityFn<Selection>} [options.equalityFn] - Output comparison; defaults to Object.is.
  * @param {number} [options.cacheSize] - Identity-only positive input-tuple cache bound; defaults to one.
- * @returns {DisposableReadableStore<Selection> | DisposableWritableStore<Selection>} An independently disposable view with the following operations.
+ * @returns {(ReadableStore<Selection> & SubscribableStore<Selection> & DisposableStore) | (ReadableStore<Selection> & SubscribableStore<Selection> & WritableStore<Selection> & DisposableStore)} An independently disposable view with the following operations.
  * - getState `() => Snapshot<Selection>` - Reads the current selection.
  * - getInitialState `() => Snapshot<Selection>` - Reads the initial selection.
  * - subscribe `(listener: Listener) => Unsubscribe` - Subscribes without an immediate callback.
- * - subscribeSelector `ReadableStore<Selection>["subscribeSelector"]` - Subscribes to a selected value with equality filtering.
+ * - subscribeSelector `SubscribableStore<Selection>["subscribeSelector"]` - Subscribes to a selected value with equality filtering.
  * - dispose `() => void` - Permanently releases owned subscriptions; does not dispose sources.
  * - set `(value: Selection) => void` - Writes a literal value through the source in the writable overload.
  * - update `(updater: (previous: Selection) => Selection) => void` - Computes a selection and writes it back in the writable overload.
@@ -78,16 +77,16 @@ export type SourceValues<Sources extends readonly DerivedSource[]> = {
  * label.dispose();
  */
 export function derived<State, Selection>(
-  source: NoInfer<ReadableStore<State>> & Pick<WritableStore<State>, "update">,
+  source: NoInfer<ReadableStore<State>> & Pick<SubscribableStore<State>, "subscribe"> & Pick<WritableStore<State>, "update">,
   compute: Selector<State, Selection>,
   write: (state: State, value: Selection) => State,
   options?: IdentityDerivedOptions<Selection>
-): DisposableWritableStore<Selection>;
+): ReadableStore<Selection> & SubscribableStore<Selection> & WritableStore<Selection> & DisposableStore;
 export function derived<State, Selection>(
-  source: ReadableStore<State>,
+  source: ReadableStore<State> & Pick<SubscribableStore<State>, "subscribe">,
   compute: (state: Snapshot<State>) => Selection,
   options?: DerivedOptions<Selection>
-): DisposableReadableStore<Selection>;
+): ReadableStore<Selection> & SubscribableStore<Selection> & DisposableStore;
 export function derived<
   const Sources extends readonly DerivedSource[],
   Selection
@@ -95,13 +94,14 @@ export function derived<
   sources: Sources,
   compute: (states: SourceValues<Sources>) => Selection,
   options?: IdentityDerivedOptions<Selection>
-): DisposableReadableStore<Selection>;
+): ReadableStore<Selection> & SubscribableStore<Selection> & DisposableStore;
 export function derived<State, Selection>(
-  sources: (ReadableStore<State> & Partial<Pick<WritableStore<State>, "update">>) | readonly DerivedSource[],
+  sources: (ReadableStore<State> & Pick<SubscribableStore<State>, "subscribe"> & Partial<Pick<WritableStore<State>, "update">>) | readonly DerivedSource[],
   compute: (states: never) => Selection,
   writeOrOptions?: ((state: State, value: Selection) => State) | DerivedOptions<Selection>,
   options: DerivedOptions<Selection> = {}
-): DisposableReadableStore<Selection> | DisposableWritableStore<Selection> {
+): (ReadableStore<Selection> & SubscribableStore<Selection> & DisposableStore) |
+  (ReadableStore<Selection> & SubscribableStore<Selection> & WritableStore<Selection> & DisposableStore) {
   const multiple = Array.isArray(sources);
   const writable = typeof writeOrOptions === "function";
   const derivedOptions = writable ? options : writeOrOptions ?? {};
@@ -134,7 +134,7 @@ export function derived<State, Selection>(
     compute((multiple ? states : states[0]) as never);
   const state = new DerivedState(inputs, evaluate, derivedOptions);
   const connection = new DerivedConnection(inputs, state);
-  const readable: ReadableStore<Selection> = {
+  const readable: ReadableStore<Selection> & SubscribableStore<Selection> = {
     getState: () => state.getState(),
     getInitialState: () => state.getInitialState(),
     subscribe: listener => connection.getOutput().subscribe(listener),
@@ -156,7 +156,7 @@ export function derived<State, Selection>(
     },
   };
   const owned = withLifecycle(readable, scope => connection.connect(scope));
-  const view: DisposableReadableStore<Selection> = {
+  const view: ReadableStore<Selection> & SubscribableStore<Selection> & DisposableStore = {
     ...owned,
     dispose() {
       writer?.dispose();

@@ -12,6 +12,7 @@ export type {
   Middleware,
   MiddlewareOptions,
   ReadableStore,
+  SubscribableStore,
   WritableStore,
   StoreCommit,
 } from "./types.js";

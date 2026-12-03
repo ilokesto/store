@@ -1,4 +1,5 @@
 import type { ReadableStore } from "../../core/index.js";
+import type { DisposableStore } from "../lifecycle/index.js";
 
 type FamilyStore = ReadableStore<NonNullable<unknown> | null | undefined>;
 
@@ -11,7 +12,7 @@ export interface StoreFamilyOptions<Key, Instance> {
 }
 
 /** A strongly retained, explicitly owned keyed store cache. */
-export interface StoreFamily<Key, Instance> {
+export interface StoreFamily<Key, Instance> extends DisposableStore {
   /** Reuses the cached instance or creates one; throws after disposal. */
   get(key: Key): Instance;
   /** Reports whether this key currently owns a cached instance. */
@@ -22,8 +23,6 @@ export interface StoreFamily<Key, Instance> {
   remove(key: Key): boolean;
   /** Releases the current entries; entries created by cleanup are retained. */
   clear(): void;
-  /** Terminal and idempotent; releases all entries and rejects future lookups. */
-  dispose(): void;
 }
 
 /**

@@ -11,6 +11,7 @@ export type {
   Middleware,
   MiddlewareOptions,
   ReadableStore,
+  SubscribableStore,
   WritableStore,
   StoreCommit,
 } from "./core/index.js";

@@ -5,7 +5,7 @@ import {
   withLifecycle,
 } from "../../src/utils/index";
 import { memoizeSelector } from "../../src/utils/derived/memoizeSelector";
-import type { ReadableStore } from "../../src/index";
+import type { ReadableStore, SubscribableStore } from "../../src/index";
 
 describe("derived shallow", () => {
   it("derived shallow: related and unrelated writes -> only observed values recompute", () => {
@@ -320,7 +320,7 @@ describe("derived shallow", () => {
     const source = new Store({ count: 1, other: 0 });
     const start = vi.fn();
     const cleanup = vi.fn();
-    const input: ReadableStore<{ count: number; other: number }> =
+    const input: ReadableStore<{ count: number; other: number }> & SubscribableStore<{ count: number; other: number }> =
       withLifecycle(source, () => { start(); return cleanup; });
     const compute = vi.fn((state: Readonly<{ count: number }>) => state.count);
     const result = derived(input, compute, { tracking: "shallow" });

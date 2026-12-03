@@ -35,10 +35,11 @@ pnpm add @ilokesto/store
 값 자체로 저장되고 `update()`에 전달한 함수는 다음 상태를 계산합니다.
 `focus(source, read)`는 `derived(source, read)`로,
 `focus(source, read, write, options?)`는 `derived(source, read, write, options?)`로 변경하세요.
-`WritableFocus` 타입은 `DisposableWritableStore`로 변경됩니다.
-`StoreApi`는 `WritableStore`로, `WritableDerivedStore`는
-`DisposableWritableStore`로 변경하세요. 구조적 쓰기 계약은 읽기·구독과
-`set`, `update`만 포함하며 미들웨어 등록은 `Store`의 책임입니다.
+스토어 기능 타입은 서로 독립적입니다. 기존 `StoreApi`에서 세 기능이 모두 필요하면
+`ReadableStore<T> & WritableStore<T> & SubscribableStore<T>`로 변경하세요.
+미들웨어 등록은 `Store`의 책임입니다. 기존 `WritableFocus`,
+`WritableDerivedStore`, `DisposableWritableStore`는 여기에 `DisposableStore`를
+조합하고, `DisposableReadableStore`는 읽기·구독·해제 교차 타입으로 변경하세요.
 `trackedDerived(source, read, options?)`는
 `derived(source, read, { ...options, tracking: "shallow" })`로 변경하세요.
 `TrackedDerivedOptions` 타입은 `DerivedOptions`로 변경됩니다.
@@ -154,10 +155,29 @@ store.getState(); // 3
 | `createStoreFamily` | `@ilokesto/store/utils` | 키별로 스토어를 캐싱하고 명시적으로 제거·정리합니다. |
 
 소유한 뷰와 스토어 패밀리가 더 이상 필요하지 않으면 `dispose()`를 호출하세요.
-구조적 스토어 계약에는 코어 진입점의 `ReadableStore`, `WritableStore`를 사용하세요.
-`dispose()`까지 소유하는 계약에는 `/utils`의 `DisposableReadableStore`,
-`DisposableWritableStore`를 사용합니다. 쓰기 가능한 파생 뷰는
-`DisposableWritableStore`를 구현합니다.
+코어 진입점의 `ReadableStore<T>`, `WritableStore<T>`, `SubscribableStore<T>`와
+`/utils`의 `DisposableStore`를 필요한 기능에 따라 조합하세요.
+`derived`는 스냅샷 읽기와 일반 `subscribe`만 (쓰기 반영 시에는 `update`도)
+원본에 요구하며 `subscribeSelector`는 필요하지 않습니다.
+`withLifecycle`은 읽기와 두 구독 메서드를 요구하며 두 함수 모두 해제 가능한 뷰를 반환합니다.
+
+```ts
+import { Store } from '@ilokesto/store';
+import type { ReadableStore, WritableStore, SubscribableStore } from '@ilokesto/store';
+import { derived } from '@ilokesto/store/utils';
+import type { DisposableStore } from '@ilokesto/store/utils';
+
+const store = new Store({ count: 0 });
+const count: ReadableStore<number> & WritableStore<number> &
+  SubscribableStore<number> & DisposableStore = derived(
+    store, state => state.count, (state, count) => ({ ...state, count }),
+  );
+const writer: WritableStore<number> = count;
+writer.set(2);
+count.getState(); // 2
+count.dispose();
+```
+
 `derived`의 기본값은 `tracking: "identity"`이며 `cacheSize`를 설정할 수 있습니다.
 단일 읽기 전용 뷰에 `tracking: "shallow"`를 사용하면 일반 객체나 배열의
 최상위 속성 읽기를 추적하고 중첩 값은 참조로 비교합니다.

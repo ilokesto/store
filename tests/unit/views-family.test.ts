@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import { batch, Store } from "../../src/index";
-import type { Middleware, ReadableStore } from "../../src/index";
+import type { Middleware, ReadableStore, SubscribableStore } from "../../src/index";
 import { createStoreFamily, derived, withLifecycle } from "../../src/utils/index";
-import type { StoreFamily } from "../../src/utils/index";
+import type { DisposableStore, StoreFamily } from "../../src/utils/index";
 
 describe("derived writable views", () => {
   it("derived: nested immutable writes -> parent middleware and untouched references are preserved", () => {
@@ -143,7 +143,7 @@ describe("derived writable views", () => {
 
   it("derived: readonly parent -> exposes only disposable readable methods and output equality", () => {
     const parent = new Store({ count: 1 });
-    const readable: ReadableStore<{ count: number }> = parent;
+    const readable: ReadableStore<{ count: number }> & SubscribableStore<{ count: number }> = parent;
     const parity = derived(readable, state => ({ parity: state.count % 2 }), {
       equalityFn: (previous, next) => previous.parity === next.parity,
     });
@@ -390,7 +390,7 @@ describe("createStoreFamily", () => {
 
   it("createStoreFamily: factory disposes its family -> newly returned instance is still released", () => {
     const cleanup = vi.fn();
-    const family: StoreFamily<string, ReadableStore<string> & { dispose(): void }> =
+    const family: StoreFamily<string, ReadableStore<string> & DisposableStore> =
       createStoreFamily((key: string) => {
         family.dispose();
         return { ...withLifecycle(new Store(key), () => undefined), dispose: cleanup };
@@ -405,7 +405,7 @@ describe("createStoreFamily", () => {
 
   it("createStoreFamily: onCreate disposes its family -> lookup cannot return a disposed instance", () => {
     const cleanup = vi.fn();
-    const family: StoreFamily<string, ReadableStore<string> & { dispose(): void }> =
+    const family: StoreFamily<string, ReadableStore<string> & DisposableStore> =
       createStoreFamily((key: string) => ({
         ...withLifecycle(new Store(key), () => undefined),
         dispose: cleanup,

@@ -35,10 +35,12 @@ writable derived views. A function passed to `set()` is stored as a literal,
 whereas a function passed to `update()` computes the next state.
 Replace `focus(source, read)` with `derived(source, read)` and
 `focus(source, read, write, options?)` with `derived(source, read, write, options?)`.
-The `WritableFocus` type becomes `DisposableWritableStore`.
-Replace `StoreApi` with `WritableStore` and `WritableDerivedStore` with
-`DisposableWritableStore`. The structural writable contract contains reads,
-subscriptions, `set`, and `update`; middleware registration remains on `Store`.
+Store capability types are now independent. Replace the old `StoreApi` with
+`ReadableStore<T> & WritableStore<T> & SubscribableStore<T>` when all three
+capabilities are needed; middleware registration remains on `Store`.
+Replace the old combined `WritableFocus`, `WritableDerivedStore`, and
+`DisposableWritableStore` types with that intersection plus `DisposableStore`.
+Replace `DisposableReadableStore` with the read/subscribe/dispose intersection.
 Replace `trackedDerived(source, read, options?)` with
 `derived(source, read, { ...options, tracking: "shallow" })`;
 `TrackedDerivedOptions` is replaced by `DerivedOptions`.
@@ -155,10 +157,30 @@ does not change a continuation already captured by an earlier write.
 | `createStoreFamily` | `@ilokesto/store/utils` | Cache stores by key with explicit removal and disposal. |
 
 Dispose owned views and store families when they are no longer needed.
-Use `ReadableStore` and `WritableStore` from the core entry point to accept
-structural store capabilities. Use `DisposableReadableStore` and
-`DisposableWritableStore` from `/utils` when a caller also owns `dispose()`.
-A writable derived view implements `DisposableWritableStore`.
+Import independent `ReadableStore<T>`, `WritableStore<T>`, and
+`SubscribableStore<T>` capabilities from the core entry point and
+`DisposableStore` from `/utils`. Combine only the capabilities a caller needs.
+`derived` requires snapshot reads and ordinary `subscribe` (plus `update` for
+write-back), not source-side `subscribeSelector`. `withLifecycle` requires
+reads and both subscription methods. Both return independently disposable views.
+
+```ts
+import { Store } from '@ilokesto/store';
+import type { ReadableStore, WritableStore, SubscribableStore } from '@ilokesto/store';
+import { derived } from '@ilokesto/store/utils';
+import type { DisposableStore } from '@ilokesto/store/utils';
+
+const store = new Store({ count: 0 });
+const count: ReadableStore<number> & WritableStore<number> &
+  SubscribableStore<number> & DisposableStore = derived(
+    store, state => state.count, (state, count) => ({ ...state, count }),
+  );
+const writer: WritableStore<number> = count;
+writer.set(2);
+count.getState(); // 2
+count.dispose();
+```
+
 `derived` defaults to `tracking: "identity"` with optional `cacheSize`.
 Use `tracking: "shallow"` on a single read-only view to observe root-property
 reads on plain objects or arrays; nested values are compared by reference.

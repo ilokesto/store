@@ -1,9 +1,9 @@
 import { expectTypeOf } from "vitest";
 import { batch, Store } from "../../src/index";
-import type { ReadableStore } from "../../src/index";
+import type { ReadableStore, SubscribableStore } from "../../src/index";
 import { derived, withLifecycle } from "../../src/utils/index";
 import { memoizeSelector } from "../../src/utils/derived/memoizeSelector";
-import type { DisposableReadableStore } from "../../src/utils/index";
+import type { DisposableStore } from "../../src/utils/index";
 
 const count = new Store(1);
 const label = new Store({ label: "item" });
@@ -11,7 +11,7 @@ const single = derived(count, value => {
   expectTypeOf(value).toEqualTypeOf<number>();
   return `${value}`;
 });
-expectTypeOf(single).toEqualTypeOf<DisposableReadableStore<string>>();
+expectTypeOf(single).toEqualTypeOf<ReadableStore<string> & SubscribableStore<string> & DisposableStore>();
 
 const tuple = derived([count, label] as const, values => {
   expectTypeOf(values).toEqualTypeOf<readonly [number, Readonly<{ label: string }>]>();
@@ -57,7 +57,7 @@ const live = withLifecycle(count, ({ onCleanup }) => {
   onCleanup(() => undefined);
   return () => undefined;
 });
-expectTypeOf(live).toEqualTypeOf<DisposableReadableStore<number>>();
+expectTypeOf(live).toEqualTypeOf<ReadableStore<number> & SubscribableStore<number> & DisposableStore>();
 expectTypeOf(batch(() => 42 as const)).toEqualTypeOf<42>();
 batch(() => count.set(2));
 

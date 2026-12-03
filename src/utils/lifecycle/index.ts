@@ -1,7 +1,6 @@
 export { withLifecycle } from "./withLifecycle.js";
 export type {
-  DisposableReadableStore,
-  DisposableWritableStore,
+  DisposableStore,
   LifecycleScope,
   LifecycleStart,
 } from "./withLifecycle.js";

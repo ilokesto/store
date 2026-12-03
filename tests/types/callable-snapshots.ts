@@ -1,5 +1,5 @@
 import { expectTypeOf } from "vitest";
-import type { ReadableStore } from "../../src/index";
+import type { ReadableStore, SubscribableStore } from "../../src/index";
 import { Store } from "../../src/index";
 import {
     derived,
@@ -10,7 +10,7 @@ import { memoizeSelector } from "../../src/utils/derived/memoizeSelector";
 type Callback = (value: number) => string;
 const callback: Callback = value => `${value}`;
 const store = new Store(callback);
-const readable: ReadableStore<Callback> = store;
+const readable: ReadableStore<Callback> & SubscribableStore<Callback> = store;
 
 expectTypeOf(store.getState()).toEqualTypeOf<Callback>();
 expectTypeOf(store.getState()(1)).toEqualTypeOf<string>();
