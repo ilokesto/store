@@ -1,4 +1,5 @@
 import type { FamilyStore, StoreFamily, StoreFamilyOptions } from "./types.js";
+import { StoreFamilyCache } from "./StoreFamilyCache.js";
 
 /**
  * @description Reuses instances by Map key identity (SameValueZero, object reference identity).
@@ -32,104 +33,15 @@ export function createStoreFamily<Key, Instance extends FamilyStore>(
   create: (key: Key) => Instance,
   options: StoreFamilyOptions<Key, Instance> = {}
 ): StoreFamily<Key, Instance> {
-  const entries = new Map<Key, Instance>();
-  const creating = new Set<Key>();
-  let disposed = false;
-  const release = (instance: Instance, key: Key) => {
-    const errors: unknown[] = [];
-    try {
-      if ("dispose" in instance && typeof instance.dispose === "function") {
-        instance.dispose();
-      }
-    } catch (error) {
-      errors.push(error);
-    }
-    try {
-      options.onRemove?.(instance, key);
-    } catch (error) {
-      errors.push(error);
-    }
-    if (errors.length > 0) {
-      throw new AggregateError(errors, "Store family entry cleanup failed");
-    }
-  };
-  const clear = () => {
-    const previous = [...entries];
-    entries.clear();
-    const errors: unknown[] = [];
-    for (const [key, instance] of previous) {
-      try {
-        release(instance, key);
-      } catch (error) {
-        errors.push(error);
-      }
-    }
-    if (errors.length > 0) {
-      throw new AggregateError(errors, "Store family cleanup failed");
-    }
-  };
+  const cache = new StoreFamilyCache(create, options);
   return {
-    get(key) {
-      if (disposed) {
-        throw new Error("Store family is disposed");
-      }
-      const cached = entries.get(key);
-      if (cached !== undefined) {
-        return cached;
-      }
-      if (creating.has(key)) {
-        throw new Error("Recursive store family creation");
-      }
-      creating.add(key);
-      try {
-        const instance = create(key);
-        if (disposed) {
-          release(instance, key);
-          throw new Error("Store family is disposed");
-        }
-        entries.set(key, instance);
-        try {
-          options.onCreate?.(instance, key);
-        } catch (error) {
-          const errors = [error];
-          if (entries.get(key) === instance) {
-            entries.delete(key);
-            try {
-              release(instance, key);
-            } catch (cleanupError) {
-              errors.push(cleanupError);
-            }
-          }
-          throw new AggregateError(errors, "Store family creation failed");
-        }
-        if (disposed) {
-          throw new Error("Store family is disposed");
-        }
-        return instance;
-      } finally {
-        creating.delete(key);
-      }
-    },
-    has: key => entries.has(key),
+    get: key => cache.get(key),
+    has: key => cache.has(key),
     get size() {
-      return entries.size;
+      return cache.size;
     },
-    remove(key) {
-      const instance = entries.get(key);
-      if (instance === undefined) {
-        return false;
-      }
-      entries.delete(key);
-      release(instance, key);
-      return true;
-    },
-    clear,
-    dispose() {
-      if (disposed) {
-        return;
-      }
-      disposed = true;
-      clear();
-    },
+    remove: key => cache.remove(key),
+    clear: () => cache.clear(),
+    dispose: () => cache.dispose(),
   };
 }
