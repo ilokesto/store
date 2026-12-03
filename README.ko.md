@@ -36,6 +36,9 @@ pnpm add @ilokesto/store
 `focus(source, read)`는 `derived(source, read)`로,
 `focus(source, read, write, options?)`는 `derived(source, read, write, options?)`로 변경하세요.
 `WritableFocus` 타입은 `WritableDerivedStore`로 변경됩니다.
+`trackedDerived(source, read, options?)`는
+`derived(source, read, { ...options, tracking: "shallow" })`로 변경하세요.
+`TrackedDerivedOptions` 타입은 `DerivedOptions`로 변경됩니다.
 `Store` 생성자와 상태 관리 동작은 유지됩니다. 추가 패키지 설치는 필요하지 않습니다.
 
 ```ts
@@ -114,12 +117,31 @@ unsubscribe();
 | --- | --- | --- |
 | `batch` | `@ilokesto/store` | 동기 쓰기의 일반 알림을 합칩니다. 커밋 관찰자는 개별 커밋을 받습니다. |
 | `derived` | `@ilokesto/store/utils` | 하나 이상의 스토어에서 지연 계산되는 읽기 전용 뷰를 만들며, 단일 쓰기 가능한 원본에 불변 방식으로 값을 반영할 수도 있습니다. |
-| `trackedDerived` | `@ilokesto/store/utils` | 최상위 속성 읽기를 추적하며 중첩 값은 참조로 비교합니다. |
 | `memoizeSelector` | `@ilokesto/store/utils` | 크기가 제한된 입력 캐시에 selector 결과를 저장합니다. |
 | `withLifecycle` | `@ilokesto/store/utils` | 첫 구독에 리소스를 획득하고 마지막 구독 해제에 정리합니다. |
 | `createStoreFamily` | `@ilokesto/store/utils` | 키별로 스토어를 캐싱하고 명시적으로 제거·정리합니다. |
 
 소유한 뷰와 스토어 패밀리가 더 이상 필요하지 않으면 `dispose()`를 호출하세요.
+`derived`의 기본값은 `tracking: "identity"`이며 `cacheSize`를 설정할 수 있습니다.
+단일 읽기 전용 뷰에 `tracking: "shallow"`를 사용하면 일반 객체나 배열의
+최상위 속성 읽기를 추적하고 중첩 값은 참조로 비교합니다.
+임시 Proxy를 사용하므로 계산에서 입력 객체 자체의 참조를 비교하거나
+Proxy를 계산 외부로 노출하지 마세요. 일반 객체나 배열이 아닌 입력은
+참조 기반으로 처리합니다. Shallow 추적은 `cacheSize`, 원본 튜플,
+쓰기 함수와 함께 사용할 수 없습니다.
+
+```ts
+import { Store } from '@ilokesto/store';
+import { derived } from '@ilokesto/store/utils';
+
+const store = new Store({ count: 1, label: 'items' });
+const count = derived(store, state => ({ count: state.count }), { tracking: 'shallow' });
+const first = count.getState();
+store.update(state => ({ ...state, label: 'products' }));
+count.getState() === first; // true
+count.dispose();
+```
+
 `Store.subscribeCommit`은 개별 커밋을 관찰하며 `Store.replaceState`는 미들웨어 없이 값을 교체합니다.
 
 <details>

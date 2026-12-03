@@ -32,7 +32,7 @@ export class PropertyTracker {
   static open<Root extends object>(root: Root) {
     const tracker = new PropertyTracker(Reflect.getPrototypeOf(root));
     const rejectMutation = () => {
-      throw new TypeError("trackedDerived compute must not mutate its input");
+      throw new TypeError("Shallow derived compute must not mutate its input");
     };
     const { proxy, revoke } = Proxy.revocable(root, {
       get(target, key) {

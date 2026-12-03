@@ -2,7 +2,7 @@ import type { ReadableStore, Selector, Snapshot, StoreApi } from "../../core/ind
 import type { DisposableReadableStore } from "../lifecycle/index.js";
 import { withLifecycle } from "../lifecycle/index.js";
 import { DerivedConnection } from "./DerivedConnection.js";
-import type { DerivedOptions, DerivedSource } from "./DerivedState.js";
+import type { DerivedOptions, DerivedSource, IdentityDerivedOptions } from "./DerivedState.js";
 import { DerivedState } from "./DerivedState.js";
 import { DerivedWriter } from "./DerivedWriter.js";
 
@@ -27,6 +27,11 @@ export interface WritableDerivedStore<T> extends DisposableReadableStore<T> {
  * @description Lazily derives a view from one source or a readonly tuple of sources.
  * Source subscriptions exist only while the result has subscribers. Computation
  * must be pure; values are shallow readonly snapshots, not runtime clones.
+ * Identity tracking is the default. Shallow tracking observes root properties
+ * using a temporary proxy for plain objects and arrays; nested values remain
+ * raw and other roots use identity. Do not compare the tracked root by
+ * identity or retain it beyond compute. Only single read-only views support
+ * shallow tracking; their cache retains the last successful observation.
  * Supplying a write-back function creates a writable view of a single writable
  * source. Disposing any derived view never disposes its sources.
  * @param {ReadableStore<State>} source - Source of immutable snapshots and subscription ownership.
@@ -39,8 +44,9 @@ export interface WritableDerivedStore<T> extends DisposableReadableStore<T> {
  * @param {((state: Snapshot<State>) => Selection) | ((states: SourceValues<Sources>) => Selection)} compute - Pure computation over one snapshot or the source tuple.
  * @param {(state: State, value: Selection) => State} write - Immutable write-back function in the writable overload.
  * @param {DerivedOptions<Selection>} [options] - Equality and input cache policy.
+ * @param {"identity" | "shallow"} [options.tracking] - Input comparison strategy; defaults to identity.
  * @param {EqualityFn<Selection>} [options.equalityFn] - Output comparison; defaults to Object.is.
- * @param {number} [options.cacheSize] - Positive input-tuple cache bound; defaults to one.
+ * @param {number} [options.cacheSize] - Identity-only positive input-tuple cache bound; defaults to one.
  * @returns {DisposableReadableStore<Selection> | WritableDerivedStore<Selection>} An independently disposable view with the following operations.
  * - getState `() => Snapshot<Selection>` - Reads the current selection.
  * - getInitialState `() => Snapshot<Selection>` - Reads the initial selection.
@@ -72,12 +78,18 @@ export interface WritableDerivedStore<T> extends DisposableReadableStore<T> {
  * count.update(previous => previous + 1);
  * store.getState(); // { count: 2, label: "items" }
  * count.dispose();
+ *
+ * const label = derived(store, state => ({ label: state.label }), { tracking: "shallow" });
+ * const first = label.getState();
+ * store.update(state => ({ ...state, count: 3 }));
+ * label.getState() === first; // true
+ * label.dispose();
  */
 export function derived<State, Selection>(
   source: NoInfer<ReadableStore<State>> & Pick<StoreApi<State>, "update">,
   compute: Selector<State, Selection>,
   write: (state: State, value: Selection) => State,
-  options?: DerivedOptions<Selection>
+  options?: IdentityDerivedOptions<Selection>
 ): WritableDerivedStore<Selection>;
 export function derived<State, Selection>(
   source: ReadableStore<State>,
@@ -90,7 +102,7 @@ export function derived<
 >(
   sources: Sources,
   compute: (states: SourceValues<Sources>) => Selection,
-  options?: DerivedOptions<Selection>
+  options?: IdentityDerivedOptions<Selection>
 ): DisposableReadableStore<Selection>;
 export function derived<State, Selection>(
   sources: (ReadableStore<State> & Partial<Pick<StoreApi<State>, "update">>) | readonly DerivedSource[],
@@ -99,6 +111,16 @@ export function derived<State, Selection>(
   options: DerivedOptions<Selection> = {}
 ): DisposableReadableStore<Selection> | WritableDerivedStore<Selection> {
   const multiple = Array.isArray(sources);
+  const writable = typeof writeOrOptions === "function";
+  const derivedOptions = writable ? options : writeOrOptions ?? {};
+  if (derivedOptions.tracking === "shallow" &&
+    (multiple || writable || derivedOptions.cacheSize !== undefined)) {
+    throw new TypeError("Shallow tracking requires a single read-only view without cacheSize");
+  }
+  if (derivedOptions.tracking !== undefined &&
+    derivedOptions.tracking !== "identity" && derivedOptions.tracking !== "shallow") {
+    throw new TypeError("Unknown derived tracking strategy");
+  }
   let writer: DerivedWriter<State, Selection> | undefined;
   if (typeof writeOrOptions === "function") {
     const sourceUpdate = multiple
@@ -113,7 +135,6 @@ export function derived<State, Selection>(
       writeOrOptions
     );
   }
-  const derivedOptions = typeof writeOrOptions === "function" ? options : writeOrOptions ?? {};
   const inputs: readonly DerivedSource[] = multiple
     ? [...sources]
     : [sources as DerivedSource];

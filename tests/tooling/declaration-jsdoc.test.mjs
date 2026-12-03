@@ -42,7 +42,7 @@ async function checkDeclarationDocs(root) {
 test('declaration build: exported runtime API docs -> retains machine-consumed JSDoc tags', async () => {
   const discovered = await checkDeclarationDocs(path.join(repository, 'dist'));
 
-  for (const name of ['Store', 'derived', 'trackedDerived']) {
+  for (const name of ['Store', 'derived', 'TrackedComputation']) {
     assert.ok(discovered.has(name), `Missing runtime declaration: ${name}`);
   }
 });

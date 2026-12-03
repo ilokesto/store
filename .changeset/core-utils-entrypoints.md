@@ -5,7 +5,7 @@
 Separate the core API and store composition utilities into two entry points of the same package.
 
 `Store`, `batch`, and core types remain available from `@ilokesto/store`.
-Move `derived`, `trackedDerived`, `memoizeSelector`, `withLifecycle`,
+Move `derived`, `memoizeSelector`, `withLifecycle`,
 `createStoreFamily`, and their types to `@ilokesto/store/utils`.
 
 ```ts
