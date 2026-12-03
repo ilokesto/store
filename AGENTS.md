@@ -1,5 +1,8 @@
 # @ilokesto/store
 
+Run `pnpm check` for the CI quality gate (typecheck, then the full test suite).
+Use `pnpm test:watch` for unit-test development.
+
 This repository owns the framework-agnostic Store library.
 Use Node 24.22.1 and pnpm 12.25.1 from this repository root.
 
