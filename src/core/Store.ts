@@ -1,15 +1,3 @@
-import { MiddlewarePipeline } from "./MiddlewarePipeline.js";
-import { NotificationDispatcher } from "./NotificationDispatcher.js";
-import { StateContainer } from "./StateContainer.js";
-import { SubscriptionRegistry } from "./SubscriptionRegistry.js";
-import { Scheduler } from "../shared/index.js";
-import type {
-    Middleware,
-    MiddlewareOptions,
-    SetOptions,
-    SetStateAction,
-    StoreCommit,
-} from "./types.js";
 import type {
     Listener,
     ReadableStore,
@@ -21,6 +9,18 @@ import type {
     Unsubscribe,
     WritableStore,
 } from "../shared/index.js";
+import { Scheduler } from "../shared/index.js";
+import { MiddlewarePipeline } from "./MiddlewarePipeline.js";
+import { NotificationDispatcher } from "./NotificationDispatcher.js";
+import { StateContainer } from "./StateContainer.js";
+import { SubscriptionRegistry } from "./SubscriptionRegistry.js";
+import type {
+    Middleware,
+    MiddlewareOptions,
+    SetOptions,
+    SetStateAction,
+    StoreCommit,
+} from "./types.js";
 
 /**
  * @description Framework-neutral state container with synchronous commits and FIFO delivery.

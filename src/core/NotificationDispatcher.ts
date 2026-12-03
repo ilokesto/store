@@ -1,5 +1,6 @@
 import type { Snapshot } from "../shared/index.js";
 import { NotificationError, Scheduler } from "../shared/index.js";
+import { NotificationBatchQueue } from "./NotificationBatchQueue.js";
 import type { BatchedNotification, Notification, Registration, StoreCommit, SubscriptionTargets } from "./types.js";
 
 /**
@@ -19,7 +20,7 @@ import type { BatchedNotification, Notification, Registration, StoreCommit, Subs
 export class NotificationDispatcher<T> {
   private readonly notifications: Notification<T>[] = [];
   private notifying = false;
-  private batchedNotification: BatchedNotification<T> | undefined;
+  private readonly batchQueue = new NotificationBatchQueue<T>(notification => this.flushNotifications(notification));
 
   /**
    * @description Queues captured targets and drains synchronous delivery unless an outer delivery already owns the queue.
@@ -59,12 +60,14 @@ export class NotificationDispatcher<T> {
     const errors: unknown[] = [];
     try {
       if (initial !== undefined) {
-        this.deliverTargets(initial.state, initial.stateSubscriptions, errors);
+        NotificationDispatcher.deliverTargets(initial.state, initial.stateSubscriptions, errors);
       }
       // Reentrant commits append to this queue; they never recurse into delivery.
       for (const notification of this.notifications) {
-        this.deliverTargets(notification.commit, notification.commitSubscriptions, errors);
-        this.deliverOrDefer(notification, errors);
+        NotificationDispatcher.deliverTargets(notification.commit, notification.commitSubscriptions, errors);
+        if (!this.batchQueue.deferIfNeeded(notification)) {
+          NotificationDispatcher.deliverTargets(notification.state, notification.stateSubscriptions, errors);
+        }
       }
     } finally {
       this.notifications.length = 0;
@@ -75,7 +78,7 @@ export class NotificationDispatcher<T> {
     }
   }
 
-  private deliverTargets<Value>(value: Value, targets: Iterable<Registration<Value>>, errors: unknown[]): void {
+  private static deliverTargets<Value>(value: Value, targets: Iterable<Registration<Value>>, errors: unknown[]): void {
     for (const target of targets) {
       if (!target.active) {
         continue;
@@ -86,48 +89,5 @@ export class NotificationDispatcher<T> {
         errors.push(error);
       }
     }
-  }
-
-  private deliverOrDefer(notification: Notification<T>, errors: unknown[]): void {
-    if (notification.batchSequence !== undefined) {
-      this.mergeBatchedNotification(notification, notification.batchSequence);
-    } else if (Scheduler.hasDeferredNotifications()) {
-      // An intervening non-batched commit must not overtake a queued batch.
-      this.batchedNotification = undefined;
-      Scheduler.deferNotification(() => this.flushNotifications({
-        state: notification.state,
-        stateSubscriptions: new Set(notification.stateSubscriptions),
-      }));
-    } else {
-      this.deliverTargets(notification.state, notification.stateSubscriptions, errors);
-    }
-  }
-
-  private mergeBatchedNotification(notification: Notification<T>, batchSequence: number): void {
-    let pending = this.batchedNotification;
-    if (pending?.batchSequence !== batchSequence) {
-      pending = {
-        state: notification.state,
-        stateSubscriptions: new Set(),
-        batchSequence,
-      };
-      this.batchedNotification = pending;
-      this.deferBatch(pending);
-    }
-    pending.state = notification.state;
-    for (const subscription of notification.stateSubscriptions) {
-      pending.stateSubscriptions.add(subscription);
-    }
-  }
-
-  private deferBatch(pending: BatchedNotification<T>): void {
-    Scheduler.deferNotification(() => this.deliverDeferredBatch(pending));
-  }
-
-  private deliverDeferredBatch(pending: BatchedNotification<T>): void {
-    if (this.batchedNotification === pending) {
-      this.batchedNotification = undefined;
-    }
-    this.flushNotifications(pending);
   }
 }
