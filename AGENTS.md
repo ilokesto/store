@@ -7,6 +7,9 @@ This repository owns the framework-agnostic Store library.
 Use Node 24.22.1 and pnpm 12.25.1 from this repository root.
 
 - Keep the public API minimal and framework-agnostic; preserve compatibility.
+- Keep each method at one level of abstraction. Separate meaningful branching,
+  resource acquisition/release, or multi-step callbacks into named private methods.
+  Do not extract trivial expressions merely to shorten a method.
 - Follow [JSDOC.md](./JSDOC.md) for every runtime export, including internal
   modules, public constructors and own public callable members. Run
   `pnpm lint:jsdoc`; `test:tooling` enforces the semantic contract.

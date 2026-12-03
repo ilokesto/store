@@ -8,17 +8,19 @@ function register<Value>(
   registrations: Set<Registration<Value>>,
   notify: (value: Value) => void
 ): Unsubscribe {
-  const registration: { active: boolean; notify: ((value: Value) => void) | undefined } = {
+  const registration: Registration<Value> = {
     active: true,
     notify,
   };
   registrations.add(registration);
-  return createDisposer(() => {
-    registration.active = false;
-    registrations.delete(registration);
-    // Captured notification queues may still contain this inactive registration.
-    registration.notify = undefined;
-  }).dispose;
+  return createDisposer(() => unregister(registrations, registration)).dispose;
+}
+
+function unregister<Value>(registrations: Set<Registration<Value>>, registration: Registration<Value>): void {
+  registration.active = false;
+  registrations.delete(registration);
+  // Captured notification queues may still contain this inactive registration.
+  registration.notify = undefined;
 }
 
 /**
