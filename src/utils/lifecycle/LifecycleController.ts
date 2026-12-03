@@ -1,5 +1,5 @@
 import type { Unsubscribe } from "../../shared/index.js";
-import { createDisposer } from "../../shared/index.js";
+import { Disposer } from "../../shared/index.js";
 import type { LifecycleScope, LifecycleStart, Registration, Activation } from "./types.js";
 
 /**
@@ -72,7 +72,7 @@ export class LifecycleController {
    */
   subscribe(register: () => Unsubscribe): Unsubscribe {
     this.assertActive();
-    const disposer = createDisposer(() => this.unsubscribe(registration));
+    const disposer = Disposer.create(() => this.unsubscribe(registration));
     const registration: Registration = { active: true, clearDisposer: disposer.clear };
     const errors: unknown[] = [];
     this.registrations.add(registration);

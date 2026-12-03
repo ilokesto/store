@@ -1,5 +1,5 @@
+import { Disposer } from "../shared/index.js";
 import type { Dispatch, Middleware, MiddlewareEntry, MiddlewareOptions, SetStateAction } from "./types.js";
-import { createDisposer } from "../shared/index.js";
 
 /**
  * @description Composes middleware in registration order; a saved continuation keeps its original chain.
@@ -53,7 +53,7 @@ export class MiddlewarePipeline<T> {
     const entry = { middleware };
     this.insert(entry, options?.position);
     this.invalidateRunner();
-    return createDisposer(() => this.remove(entry)).dispose;
+    return Disposer.create(() => this.remove(entry)).dispose;
   }
 
   private insert(entry: MiddlewareEntry<T>, position: MiddlewareOptions["position"] | undefined): void {
