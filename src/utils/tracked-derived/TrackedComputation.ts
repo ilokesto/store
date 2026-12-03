@@ -5,7 +5,8 @@ import { PropertyTracker } from "./PropertyTracker.js";
  * @example
  * const count = (state: { count: number }) => state.count;
  * const computation = new TrackedComputation(count);
- * computation.evaluate({ count: 1 });
+ * computation.evaluate({ count: 1 }); // 1
+ * computation.clear();
  */
 export class TrackedComputation<Input, Selection> {
   private cached?: { readonly tracker: PropertyTracker; readonly result: Selection };
@@ -15,6 +16,8 @@ export class TrackedComputation<Input, Selection> {
    * @param {(state: Input) => Selection} compute - Pure synchronous selector for all snapshots.
    * @example
    * const computation = new TrackedComputation((state: { count: number }) => state.count);
+   * computation.evaluate({ count: 1 }); // 1
+   * computation.clear();
    */
   constructor(private readonly compute: (state: Input) => Selection) {}
 
@@ -23,8 +26,13 @@ export class TrackedComputation<Input, Selection> {
    * @param {Input} state - Current immutable source snapshot.
    * @returns {Selection} The selected value, unwrapping a direct proxy result to the raw root.
    * @example
-   * const computation = new TrackedComputation((state: { count: number }) => state.count);
-   * computation.evaluate({ count: 1 });
+   * const computation = new TrackedComputation(
+   *   (state: { count: number; other: number }) => ({ count: state.count }),
+   * );
+   * const first = computation.evaluate({ count: 1, other: 0 });
+   * const second = computation.evaluate({ count: 1, other: 1 });
+   * first === second; // true
+   * computation.clear();
    */
   evaluate(state: Input): Selection {
     const { compute } = this;
@@ -56,6 +64,11 @@ export class TrackedComputation<Input, Selection> {
   /**
    * @description Releases the last observation and selected value when the owning view is disposed.
    * @example
+   * const computation = new TrackedComputation((state: { count: number }) => ({ count: state.count }));
+   * const first = computation.evaluate({ count: 1 });
+   * computation.clear();
+   * const second = computation.evaluate({ count: 1 });
+   * first === second; // false
    * computation.clear();
    */
   clear(): void {

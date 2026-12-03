@@ -39,8 +39,18 @@ export interface WritableFocus<T> extends DisposableReadableStore<T> {
  * - set `(value: Selection) => void` - Writes a literal selection through the parent.
  * - update `(updater: (previous: Selection) => Selection) => void` - Computes a selection and writes it back immutably.
  * @example
- * const count = focus(parent, state => state.count,
- *   (state, count) => ({ ...state, count }));
+ * import { Store } from "@ilokesto/store";
+ * import { focus } from "@ilokesto/store/utils";
+ *
+ * const store = new Store({ count: 0, label: "items" });
+ * const count = focus(
+ *   store,
+ *   state => state.count,
+ *   (state, count) => ({ ...state, count }),
+ * );
+ * count.set(1);
+ * store.getState(); // { count: 1, label: "items" }
+ * count.dispose();
  */
 export function focus<State, Selection>(
   parent: NoInfer<ReadableStore<State>> & Pick<StoreApi<State>, "update">,

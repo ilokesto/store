@@ -30,8 +30,18 @@ export interface TrackedDerivedOptions<Selection> {
  * - subscribeSelector `ReadableStore<Selection>["subscribeSelector"]` - Subscribes to a selected value with equality filtering.
  * - dispose `() => void` - Permanently releases owned subscriptions; does not dispose sources.
  * @example
- * const label = trackedDerived(store, state => state.user.name);
- * // Replacing unrelated root fields skips compute when user is unchanged.
+ * import { Store } from "@ilokesto/store";
+ * import { trackedDerived } from "@ilokesto/store/utils";
+ *
+ * const store = new Store({ user: { name: "Ada" }, count: 0 });
+ * const label = trackedDerived(store, state => ({ name: state.user.name }));
+ * const first = label.getState();
+ * store.update(state => ({ ...state, count: 1 }));
+ * const second = label.getState();
+ * first === second; // true
+ * store.update(state => ({ ...state, user: { name: "Grace" } }));
+ * label.getState(); // { name: "Grace" }
+ * label.dispose();
  */
 export function trackedDerived<State, Selection>(
   source: ReadableStore<State>,

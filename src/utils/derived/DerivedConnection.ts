@@ -7,7 +7,13 @@ import type { DerivedSource, DerivedState } from "./DerivedState.js";
 /**
  * @description Connects a derived view's output store to its sources for one activation at a time.
  * @example
- * const connection = new DerivedConnection([price, quantity], state);
+ * const count = new Store(2);
+ * const state = new DerivedState([count], ([value]) => Number(value) * 2, {});
+ * const connection = new DerivedConnection([count], state);
+ * const output = connection.getOutput();
+ * output.getState(); // 4
+ * connection.clearOutput();
+ * state.clear();
  */
 export class DerivedConnection<Selection> {
   private connected = false;
@@ -18,7 +24,13 @@ export class DerivedConnection<Selection> {
    * @param {readonly DerivedSource[]} inputs - Ordered sources, with repeated sources connected only once.
    * @param {DerivedState<Selection>} state - Calculation shared between direct reads and publication.
    * @example
+   * const count = new Store(2);
+   * const state = new DerivedState([count], ([value]) => Number(value) * 2, {});
    * const connection = new DerivedConnection([count], state);
+   * const output = connection.getOutput();
+   * output.getState(); // 4
+   * connection.clearOutput();
+   * state.clear();
    */
   constructor(
     private readonly inputs: readonly DerivedSource[],
@@ -29,7 +41,15 @@ export class DerivedConnection<Selection> {
    * @description Provides the subscription target, refreshing it before a disconnected registration.
    * @returns {Store<Selection>} Output store shared by the view's registrations.
    * @example
-   * const stop = connection.getOutput().subscribe(render);
+   * const count = new Store(2);
+   * const state = new DerivedState([count], ([value]) => Number(value) * 2, {});
+   * const connection = new DerivedConnection([count], state);
+   * const output = connection.getOutput();
+   * count.set(3);
+   * connection.getOutput() === output; // true
+   * output.getState(); // 6
+   * connection.clearOutput();
+   * state.clear();
    */
   getOutput(): Store<Selection> {
     if (this.output === undefined) {
@@ -45,7 +65,19 @@ export class DerivedConnection<Selection> {
    * @param {LifecycleScope} scope - Activation that releases the subscriptions on failure or shutdown.
    * @param {(cleanup: Unsubscribe) => void} scope.onCleanup - Registers reverse-order cleanup.
    * @example
-   * const live = withLifecycle(readable, scope => connection.connect(scope));
+   * const count = new Store(2);
+   * const state = new DerivedState([count], ([value]) => Number(value) * 2, {});
+   * const connection = new DerivedConnection([count], state);
+   * const output = connection.getOutput();
+   * const live = withLifecycle(output, scope => connection.connect(scope));
+   * const observed: number[] = [];
+   * const stop = live.subscribe(() => observed.push(live.getState()));
+   * count.set(3);
+   * // observed: [6]
+   * stop();
+   * live.dispose();
+   * connection.clearOutput();
+   * state.clear();
    */
   connect({ onCleanup }: LifecycleScope): void {
     const stops: Unsubscribe[] = [];
@@ -75,7 +107,14 @@ export class DerivedConnection<Selection> {
   /**
    * @description Releases the output store after terminal disposal, even if disconnection failed.
    * @example
+   * const count = new Store(2);
+   * const state = new DerivedState([count], ([value]) => Number(value) * 2, {});
+   * const connection = new DerivedConnection([count], state);
+   * const output = connection.getOutput();
+   * const live = withLifecycle(output, scope => connection.connect(scope));
+   * live.dispose();
    * connection.clearOutput();
+   * state.clear();
    */
   clearOutput(): void {
     this.output = undefined;

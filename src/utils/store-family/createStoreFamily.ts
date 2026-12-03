@@ -42,9 +42,17 @@ export interface StoreFamily<Key, Instance> {
  * - clear `() => void` - Releases the current entries, retaining entries created during cleanup.
  * - dispose `() => void` - Permanently releases entries and rejects future lookups.
  * @example
+ * import { Store } from "@ilokesto/store";
+ * import { createStoreFamily } from "@ilokesto/store/utils";
+ *
  * const counters = createStoreFamily((id: string) => new Store({ id, count: 0 }));
- * const counter = counters.get("one");
+ * const first = counters.get("one");
+ * const second = counters.get("one");
+ * first === second; // true
  * counters.remove("one");
+ * const replacement = counters.get("one");
+ * first === replacement; // false
+ * counters.dispose();
  */
 export function createStoreFamily<Key, Instance extends FamilyStore>(
   create: (key: Key) => Instance,

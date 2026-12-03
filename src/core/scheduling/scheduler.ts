@@ -8,7 +8,8 @@ const computations = new Set<() => void>();
 /**
  * @description Groups internal delivery failures without unpacking user-thrown errors.
  * @example
- * throw new NotificationError([new Error("listener failed")], "Delivery failed");
+ * const error = new NotificationError([new Error("listener failed")], "Delivery failed");
+ * error.errors.length; // 1
  */
 export class NotificationError extends AggregateError {}
 
@@ -55,7 +56,9 @@ function flush(errors: unknown[]): void {
  * @description Identifies the current synchronous batch, if any.
  * @returns {number | undefined} Current batch identity, or undefined outside a batch.
  * @example
- * batch(() => { const sequence = getBatchSequence(); });
+ * const sequence = runBatch(() => getBatchSequence());
+ * sequence !== undefined; // true
+ * getBatchSequence(); // undefined
  */
 export function getBatchSequence(): number | undefined {
   return batchDepth > 0 ? batchSequence : undefined;
@@ -65,7 +68,12 @@ export function getBatchSequence(): number | undefined {
  * @description Reports whether ordinary notifications are waiting for delivery.
  * @returns {boolean} Whether the deferred notification queue is nonempty.
  * @example
- * if (hasDeferredNotifications()) deferNotification(deliver);
+ * const pending = runBatch(() => {
+ *   deferNotification(() => {});
+ *   return hasDeferredNotifications();
+ * });
+ * // pending: true
+ * hasDeferredNotifications(); // false
  */
 export function hasDeferredNotifications(): boolean {
   return notifications.length > 0;
@@ -75,7 +83,12 @@ export function hasDeferredNotifications(): boolean {
  * @description Queues ordinary delivery until the outer notification or batch drains.
  * @param {() => void} notify - Delivery callback appended in FIFO order.
  * @example
- * batch(() => deferNotification(deliver));
+ * const order: string[] = [];
+ * runBatch(() => {
+ *   deferNotification(() => order.push("notification"));
+ *   order.push("write");
+ * });
+ * // order: ["write", "notification"]
  */
 export function deferNotification(notify: () => void): void {
   notifications.push(notify);
@@ -85,7 +98,13 @@ export function deferNotification(notify: () => void): void {
  * @description Deduplicates a computation and runs it after ordinary delivery settles.
  * @param {() => void} compute - Stable callback identity used for deduplication.
  * @example
- * scheduleComputation(publish);
+ * const results: string[] = [];
+ * const publish = () => { results.push("computed"); };
+ * runBatch(() => {
+ *   scheduleComputation(publish);
+ *   scheduleComputation(publish);
+ * });
+ * // results: ["computed"]
  */
 export function scheduleComputation(compute: () => void): void {
   computations.add(compute);
@@ -100,7 +119,13 @@ export function scheduleComputation(compute: () => void): void {
  * @description Removes a queued computation without invoking it.
  * @param {() => void} compute - Previously scheduled callback identity.
  * @example
- * cancelComputation(publish);
+ * const results: string[] = [];
+ * const publish = () => { results.push("computed"); };
+ * runBatch(() => {
+ *   scheduleComputation(publish);
+ *   cancelComputation(publish);
+ * });
+ * // results: []
  */
 export function cancelComputation(compute: () => void): void {
   computations.delete(compute);
@@ -110,7 +135,12 @@ export function cancelComputation(compute: () => void): void {
  * @description Runs delivery and drains deferred work before throwing collected failures.
  * @param {() => void} notify - Synchronous delivery operation.
  * @example
- * runNotifications(() => listener());
+ * const order: string[] = [];
+ * runNotifications(() => {
+ *   order.push("current");
+ *   deferNotification(() => order.push("deferred"));
+ * });
+ * // order: ["current", "deferred"]
  */
 export function runNotifications(notify: () => void): void {
   const errors: unknown[] = [];
@@ -133,7 +163,13 @@ export function runNotifications(notify: () => void): void {
  * @param {() => Result} callback - Synchronous work whose writes share deferred delivery.
  * @returns {Result} Callback result after deferred notifications finish.
  * @example
- * runBatch(() => { first.set(1); second.set(2); });
+ * const order: string[] = [];
+ * const result = runBatch(() => {
+ *   deferNotification(() => order.push("notification"));
+ *   order.push("write");
+ *   return 1;
+ * });
+ * // result: 1; order: ["write", "notification"]
  */
 export function runBatch<Result>(callback: () => Result): Result {
   let result: Result | undefined;

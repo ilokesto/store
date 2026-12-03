@@ -23,8 +23,16 @@ type BatchedNotification<T> = {
 /**
  * @description Delivers one store's notifications in commit order and coordinates ordinary batched delivery with other stores.
  * @example
+ * const registry = new SubscriptionRegistry<number>(() => 0);
  * const dispatcher = new NotificationDispatcher<number>();
- * dispatcher.enqueue(commit, registry.capture());
+ * const observed: number[] = [];
+ * const stop = registry.subscribeCommit(commit => observed.push(commit.sequence));
+ * dispatcher.enqueue(
+ *   { state: 1, previousState: 0, sequence: 1, source: undefined },
+ *   registry.capture(),
+ * );
+ * // observed: [1]
+ * stop();
  */
 export class NotificationDispatcher<T> {
   private readonly notifications: Notification<T>[] = [];
@@ -41,7 +49,17 @@ export class NotificationDispatcher<T> {
    * @param {SubscriptionTargets<T>} targets - Membership captured at commit time.
    * @param {readonly Registration<Snapshot<T>>[]} targets.subscriptions - Registrations eligible for ordinary delivery.
    * @param {readonly Registration<StoreCommit<T>>[]} targets.observers - Registrations eligible for commit observation.
-   * @example dispatcher.enqueue(commit, registry.capture());
+   * @example
+   * const registry = new SubscriptionRegistry<number>(() => 0);
+   * const dispatcher = new NotificationDispatcher<number>();
+   * const observed: number[] = [];
+   * const stop = registry.subscribeSelector(value => value, next => observed.push(next), Object.is);
+   * dispatcher.enqueue(
+   *   { state: 1, previousState: 0, sequence: 1, source: undefined },
+   *   registry.capture(),
+   * );
+   * // observed: [1]
+   * stop();
    */
   enqueue(commit: StoreCommit<T>, targets: SubscriptionTargets<T>): void {
     this.notifications.push({ ...targets, state: commit.state, commit, batchSequence: getBatchSequence() });

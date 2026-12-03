@@ -23,7 +23,11 @@ export class PropertyTracker {
    * - revoke `() => void` - Ends access through the proxy, including after a failed computation.
    * @example
    * const { proxy, revoke } = PropertyTracker.open({ count: 1 });
-   * try { void proxy.count; } finally { revoke(); }
+   * try {
+   *   proxy.count; // 1
+   * } finally {
+   *   revoke();
+   * }
    */
   static open<Root extends object>(root: Root) {
     const tracker = new PropertyTracker(Reflect.getPrototypeOf(root));

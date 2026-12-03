@@ -16,7 +16,12 @@ export interface DerivedOptions<Selection> {
 /**
  * @description Owns the current and initial selections of one derived view.
  * @example
+ * const count = new Store(2);
  * const state = new DerivedState([count], ([value]) => Number(value) * 2, {});
+ * state.getState(); // 4
+ * count.set(3);
+ * state.getState(); // 6
+ * state.clear();
  */
 export class DerivedState<Selection> {
   private readonly memoized: MemoizedSelector<readonly unknown[], Selection>;
@@ -32,7 +37,10 @@ export class DerivedState<Selection> {
    * @param {EqualityFn<Selection>} [options.equalityFn] - Comparison that retains equal output references.
    * @param {number} [options.cacheSize] - Maximum number of recent input tuples.
    * @example
+   * const price = new Store(2);
    * const state = new DerivedState([price], ([p]) => Number(p), { cacheSize: 2 });
+   * state.getState(); // 2
+   * state.clear();
    */
   constructor(
     private readonly inputs: readonly DerivedSource[],
@@ -52,7 +60,10 @@ export class DerivedState<Selection> {
    * @description Pulls fresh snapshots, reusing the previous result when output equality permits.
    * @returns {Snapshot<Selection>} Current selection, retaining its identity on equality.
    * @example
-   * const total = state.getState();
+   * const count = new Store(2);
+   * const state = new DerivedState([count], ([value]) => Number(value) * 2, {});
+   * const total = state.getState(); // 4
+   * state.clear();
    */
   getState(): Snapshot<Selection> {
     const next = this.memoized(this.inputs.map(input => input.getState()));
@@ -67,7 +78,11 @@ export class DerivedState<Selection> {
    * @description Computes the initial selection once, independently of current input memoization.
    * @returns {Snapshot<Selection>} Selection of the original source snapshots.
    * @example
-   * const original = state.getInitialState();
+   * const count = new Store(2);
+   * const state = new DerivedState([count], ([value]) => Number(value) * 2, {});
+   * count.set(3);
+   * const original = state.getInitialState(); // 4
+   * state.clear();
    */
   getInitialState(): Snapshot<Selection> {
     if (this.initial === undefined) {
@@ -79,6 +94,9 @@ export class DerivedState<Selection> {
   /**
    * @description Releases both selections and all memoized input/result pairs.
    * @example
+   * const count = new Store(2);
+   * const state = new DerivedState([count], ([value]) => Number(value) * 2, {});
+   * state.getState(); // 4
    * state.clear();
    */
   clear(): void {

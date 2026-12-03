@@ -7,7 +7,7 @@
 
 [English](./README.md)
 
-- `new Store<T>()`로 타입이 있는 스토어를 만듭니다.
+- `new Store<T>(initialState)`로 타입이 있는 스토어를 만듭니다.
 - 명시적인 해제와 동등성 비교로 전체 상태나 선택한 값만 구독합니다.
 - 프레임워크 런타임 의존성 없이 쓰기 작업에 미들웨어를 조합합니다.
 
@@ -37,6 +37,18 @@ import { Store, batch } from '@ilokesto/store';
 import { derived, focus } from '@ilokesto/store/utils';
 
 const counter = new Store({ count: 0 });
+const count = focus(counter, state => state.count);
+const doubled = derived(count, value => value * 2);
+
+batch(() => {
+  counter.set({ count: 1 });
+  counter.set({ count: 2 });
+});
+
+doubled.getState(); // 4
+
+doubled.dispose();
+count.dispose();
 ```
 
 ## 빠른 시작

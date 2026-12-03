@@ -37,6 +37,14 @@ their public `props` on the class.
 - `@returns {Type} Description` describes every value return, including `null`
   and `undefined`. A `void` or `never` signature does not require this tag.
 
+Examples initialize their own values and use concrete operations, not undefined
+placeholder callbacks or variables. Create a named `Store` instance before
+calling its methods, demonstrate the documented behavior with an expected
+result, and unsubscribe or dispose owned resources when finished. Use the
+package root for core imports and `/utils` for utility imports when illustrating
+public entry points; internal examples may assume the documented module symbols
+are imported.
+
 Callable components describe one public `props` object rather than the hidden
 second argument of a `forwardRef` render callback. Destructured ordinary
 parameters need a meaningful root name in their positional order, such as
