@@ -1,7 +1,8 @@
 import { expectTypeOf } from "vitest";
 import { batch, Store } from "../../src/index";
 import type { ReadableStore } from "../../src/index";
-import { derived, memoizeSelector, withLifecycle } from "../../src/utils/index";
+import { derived, withLifecycle } from "../../src/utils/index";
+import { memoizeSelector } from "../../src/utils/derived/memoizeSelector";
 import type { DisposableReadableStore } from "../../src/utils/index";
 
 const count = new Store(1);

@@ -3,9 +3,9 @@ import type { ReadableStore } from "../../src/index";
 import { Store } from "../../src/index";
 import {
     derived,
-    memoizeSelector,
     withLifecycle,
 } from "../../src/utils/index";
+import { memoizeSelector } from "../../src/utils/derived/memoizeSelector";
 
 type Callback = (value: number) => string;
 const callback: Callback = value => `${value}`;

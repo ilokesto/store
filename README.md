@@ -43,6 +43,11 @@ Replace `pushMiddleware(fn)` and `unshiftMiddleware(fn)` with
 `addMiddleware(fn, { position: "append" })` and
 `addMiddleware(fn, { position: "prepend" })`, respectively. The returned
 function removes that registration from future writes.
+`memoizeSelector`, `MemoizedSelector`, and `MemoizeSelectorOptions` are no longer
+public. For store-derived computations, pass the selector directly to
+`derived(source, read, { cacheSize })` and dispose the view to release its cache.
+`cacheSize` controls identity input caching; `equalityFn` compares outputs, not inputs.
+Standalone selector memoization with custom input equality is no longer provided.
 The `Store` constructor and state management behavior are unchanged.
 No additional package is needed.
 
@@ -143,7 +148,6 @@ does not change a continuation already captured by an earlier write.
 | --- | --- | --- |
 | `batch` | `@ilokesto/store` | Coalesce ordinary notifications during synchronous writes; commit observers still receive each commit. |
 | `derived` | `@ilokesto/store/utils` | Compute a lazy readable from one or more stores, optionally with immutable write-back to a single writable source. |
-| `memoizeSelector` | `@ilokesto/store/utils` | Cache selector results with a bounded input cache. |
 | `withLifecycle` | `@ilokesto/store/utils` | Acquire resources on the first subscription and release them after the last. |
 | `createStoreFamily` | `@ilokesto/store/utils` | Cache stores by key with explicit removal and disposal. |
 

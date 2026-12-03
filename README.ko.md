@@ -43,6 +43,11 @@ pnpm add @ilokesto/store
 `addMiddleware(fn, { position: "append" })`와
 `addMiddleware(fn, { position: "prepend" })`로 변경하세요.
 반환된 함수를 호출하면 이후 쓰기에서 해당 등록을 제거합니다.
+`memoizeSelector`, `MemoizedSelector`, `MemoizeSelectorOptions`는 공개하지 않습니다.
+스토어 파생 계산에서는 selector를 `derived(source, read, { cacheSize })`에 직접 전달하고
+뷰를 `dispose()`하여 캐시를 해제하세요. `cacheSize`는 참조 기반 입력 캐시 크기를,
+`equalityFn`은 입력이 아닌 출력 비교를 설정합니다. 사용자 정의 입력 동등성 비교가 있는
+독립적인 selector 메모이제이션은 더 이상 제공하지 않습니다.
 `Store` 생성자와 상태 관리 동작은 유지됩니다. 추가 패키지 설치는 필요하지 않습니다.
 
 ```ts
@@ -142,7 +147,6 @@ store.getState(); // 3
 | --- | --- | --- |
 | `batch` | `@ilokesto/store` | 동기 쓰기의 일반 알림을 합칩니다. 커밋 관찰자는 개별 커밋을 받습니다. |
 | `derived` | `@ilokesto/store/utils` | 하나 이상의 스토어에서 지연 계산되는 읽기 전용 뷰를 만들며, 단일 쓰기 가능한 원본에 불변 방식으로 값을 반영할 수도 있습니다. |
-| `memoizeSelector` | `@ilokesto/store/utils` | 크기가 제한된 입력 캐시에 selector 결과를 저장합니다. |
 | `withLifecycle` | `@ilokesto/store/utils` | 첫 구독에 리소스를 획득하고 마지막 구독 해제에 정리합니다. |
 | `createStoreFamily` | `@ilokesto/store/utils` | 키별로 스토어를 캐싱하고 명시적으로 제거·정리합니다. |
 
