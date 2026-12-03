@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { batch, createStore } from "../../src/index";
+import { batch, Store } from "../../src/index";
 import {
   derived,
   memoizeSelector,
@@ -10,7 +10,7 @@ import type { ReadableStore } from "../../src/index";
 
 describe("trackedDerived", () => {
   it("trackedDerived: related and unrelated writes -> only observed values recompute", () => {
-    const source = createStore({ count: 1, unrelated: 0 });
+    const source = new Store({ count: 1, unrelated: 0 });
     const compute = vi.fn((state: Readonly<{ count: number }>) => state.count * 2);
     const result = trackedDerived(source, compute);
     const listener = vi.fn();
@@ -27,7 +27,7 @@ describe("trackedDerived", () => {
   });
 
   it("trackedDerived: changed branch -> replaces rather than accumulates dependencies", () => {
-    const source = createStore({ useLeft: true, left: 1, right: 2 });
+    const source = new Store({ useLeft: true, left: 1, right: 2 });
     const compute = vi.fn((state: Readonly<{ useLeft: boolean; left: number; right: number }>) =>
       state.useLeft ? state.left : state.right);
     const result = trackedDerived(source, compute);
@@ -44,7 +44,7 @@ describe("trackedDerived", () => {
   });
 
   it("trackedDerived: optional missing reads -> insertion and removal refresh the selection", () => {
-    const source = createStore<{ label?: string; other: number }>({ other: 0 });
+    const source = new Store<{ label?: string; other: number }>({ other: 0 });
     const compute = vi.fn((state: Readonly<{ label?: string }>) => state.label ?? "missing");
     const result = trackedDerived(source, compute);
     const observed: string[] = [];
@@ -59,7 +59,7 @@ describe("trackedDerived", () => {
   });
 
   it("trackedDerived: in and hasOwn -> distinguish missing keys from undefined values", () => {
-    const source = createStore<{ optional?: undefined }>({});
+    const source = new Store<{ optional?: undefined }>({});
     const inherited = trackedDerived(source, state => "optional" in state);
     const own = trackedDerived(source, state => Object.hasOwn(state, "optional"));
     const values: boolean[][] = [];
@@ -74,7 +74,7 @@ describe("trackedDerived", () => {
 
   it("trackedDerived: Reflect.ownKeys -> observes key order and symbols but not values", () => {
     const symbol = Symbol("entry");
-    const source = createStore<Record<PropertyKey, number>>({ a: 1, b: 2 });
+    const source = new Store<Record<PropertyKey, number>>({ a: 1, b: 2 });
     const compute = vi.fn((state: Readonly<Record<PropertyKey, number>>) => Reflect.ownKeys(state));
     const result = trackedDerived(source, compute);
     result.subscribe(() => undefined);
@@ -91,7 +91,7 @@ describe("trackedDerived", () => {
   });
 
   it("trackedDerived: Object.keys and for-in -> refresh on key and enumerability changes", () => {
-    const source = createStore<Record<string, number>>({ a: 1 });
+    const source = new Store<Record<string, number>>({ a: 1 });
     const keys = trackedDerived(source, state => Object.keys(state).join(","));
     const enumerated = trackedDerived(source, state => {
       const result: string[] = [];
@@ -114,7 +114,7 @@ describe("trackedDerived", () => {
   });
 
   it("trackedDerived: own descriptors -> observes values and flags without a mutable baseline", () => {
-    const source = createStore({ count: 1 });
+    const source = new Store({ count: 1 });
     const result = trackedDerived(source, state => {
       const descriptor = Object.getOwnPropertyDescriptor(state, "count");
       const selection = [descriptor?.value, descriptor?.writable];
@@ -133,7 +133,7 @@ describe("trackedDerived", () => {
   });
 
   it("trackedDerived: sparse arrays -> tracks index presence length and visited elements", () => {
-    const source = createStore<Array<number | undefined>>([1, , 3]);
+    const source = new Store<Array<number | undefined>>([1, , 3]);
     const compute = vi.fn((state: readonly (number | undefined)[]) =>
       state.map(value => (value ?? 0) * 2).join(","));
     const result = trackedDerived(source, compute);
@@ -149,7 +149,7 @@ describe("trackedDerived", () => {
   });
 
   it("trackedDerived: array index selection -> unrelated indices do not recompute", () => {
-    const source = createStore([1, 2]);
+    const source = new Store([1, 2]);
     const compute = vi.fn((state: readonly number[]) => state[0]);
     const result = trackedDerived(source, compute);
     result.subscribe(() => undefined);
@@ -163,7 +163,7 @@ describe("trackedDerived", () => {
 
   it("trackedDerived: frozen nested objects -> tracks their identity without deep proxies", () => {
     const user: Readonly<{ name: string; age: number }> = Object.freeze({ name: "Ada", age: 30 });
-    const source = createStore<Readonly<{ user: typeof user; other: number }>>(
+    const source = new Store<Readonly<{ user: typeof user; other: number }>>(
       Object.freeze({ user, other: 0 })
     );
     const compute = vi.fn((state: Readonly<{ user: typeof user }>) => {
@@ -183,7 +183,7 @@ describe("trackedDerived", () => {
 
   it("trackedDerived: nested exotic values -> preserves receivers and invalidates by identity", () => {
     const map = new Map([["count", 1]]);
-    const source = createStore({ map, date: new Date(0), other: 0 });
+    const source = new Store({ map, date: new Date(0), other: 0 });
     const compute = vi.fn((state: Readonly<{ map: Map<string, number>; date: Date }>) =>
       (state.map.get("count") ?? 0) + state.date.getTime());
     const result = trackedDerived(source, compute);
@@ -198,7 +198,7 @@ describe("trackedDerived", () => {
   });
 
   it("trackedDerived: Date root -> changed internal slots cannot compare falsely equal", () => {
-    const source = createStore(new Date(0));
+    const source = new Store(new Date(0));
     const compute = vi.fn((date: Readonly<Date>) => date.getTime());
     const result = trackedDerived(source, compute);
     result.subscribe(() => undefined);
@@ -211,8 +211,8 @@ describe("trackedDerived", () => {
   });
 
   it("trackedDerived: Map and Set roots -> use whole-snapshot fallback with valid receivers", () => {
-    const map = createStore(new Map([["count", 1]]));
-    const set = createStore(new Set(["first"]));
+    const map = new Store(new Map([["count", 1]]));
+    const set = new Store(new Set(["first"]));
     const selectedMap = trackedDerived(map, value => value.get("count"));
     const selectedSet = trackedDerived(set, value => value.has("second"));
     selectedMap.subscribe(() => undefined);
@@ -231,7 +231,7 @@ describe("trackedDerived", () => {
       constructor(count: number) { this.#count = count; }
       get count() { return this.#count; }
     }
-    const source = createStore(new Counter(1));
+    const source = new Store(new Counter(1));
     const result = trackedDerived(source, state => state.count);
     result.subscribe(() => undefined);
 
@@ -241,7 +241,7 @@ describe("trackedDerived", () => {
   });
 
   it("trackedDerived: primitive nullish and object transitions -> selects current input kind", () => {
-    const source = createStore<{ count: number } | number | null>(null);
+    const source = new Store<{ count: number } | number | null>(null);
     const result = trackedDerived(source, state =>
       state === null ? -1 : typeof state === "number" ? state : state.count);
     const observed: number[] = [];
@@ -255,7 +255,7 @@ describe("trackedDerived", () => {
   });
 
   it("trackedDerived: prototype and extensibility observations -> reflect changed object shape", () => {
-    const source = createStore<object>({});
+    const source = new Store<object>({});
     const result = trackedDerived(source, state =>
       `${Object.getPrototypeOf(state) === null}:${Object.isExtensible(state)}`);
     const observed: string[] = [];
@@ -272,7 +272,7 @@ describe("trackedDerived", () => {
       count,
       get doubled() { return this.count * 2; },
     });
-    const source = createStore(make(1));
+    const source = new Store(make(1));
     const compute = vi.fn((state: Readonly<ReturnType<typeof make>>) => state.doubled);
     const result = trackedDerived(source, compute);
     result.subscribe(() => undefined);
@@ -286,7 +286,7 @@ describe("trackedDerived", () => {
 
   it("trackedDerived: direct root or nested result -> publishes raw references not proxies", () => {
     const first = { user: { name: "Ada" } };
-    const source = createStore(first);
+    const source = new Store(first);
     const whole = trackedDerived(source, state => state);
     const nested = trackedDerived(source, state => state.user);
     whole.subscribe(() => undefined);
@@ -302,7 +302,7 @@ describe("trackedDerived", () => {
   });
 
   it("trackedDerived: escaped input and root mutation -> fail instead of changing dependencies", () => {
-    const source = createStore({ count: 1 });
+    const source = new Store({ count: 1 });
     let escaped: Readonly<{ count: number }> | undefined;
     const result = trackedDerived(source, state => {
       escaped = state;
@@ -318,7 +318,7 @@ describe("trackedDerived", () => {
   });
 
   it("trackedDerived: reconnecting a structural source -> refreshes values and owns one connection", () => {
-    const source = createStore({ count: 1, other: 0 });
+    const source = new Store({ count: 1, other: 0 });
     const start = vi.fn();
     const cleanup = vi.fn();
     const input: ReadableStore<{ count: number; other: number }> =
@@ -345,7 +345,7 @@ describe("trackedDerived", () => {
   });
 
   it("trackedDerived: initial snapshot reads -> remain separate from current cached outputs", () => {
-    const source = createStore({ count: 1 });
+    const source = new Store({ count: 1 });
     source.set({ count: 2 });
     const result = trackedDerived(source, state => state.count * 2);
     expect(result.getState()).toBe(4);
@@ -358,7 +358,7 @@ describe("trackedDerived", () => {
   });
 
   it("trackedDerived: batches and downstream derived graphs -> settle once at current values", () => {
-    const source = createStore({ count: 1, other: 0 });
+    const source = new Store({ count: 1, other: 0 });
     const compute = vi.fn((state: Readonly<{ count: number }>) => state.count * 2);
     const tracked = trackedDerived(source, compute);
     const total = derived([source, tracked], ([state, doubled]) => state.count + doubled);
@@ -375,7 +375,7 @@ describe("trackedDerived", () => {
   });
 
   it("trackedDerived: equal outputs -> advances tracked dependencies but retains output identity", () => {
-    const source = createStore({ useLeft: true, left: 1, right: 3 });
+    const source = new Store({ useLeft: true, left: 1, right: 3 });
     const compute = vi.fn((state: Readonly<{ useLeft: boolean; left: number; right: number }>) =>
       ({ parity: (state.useLeft ? state.left : state.right) % 2 }));
     const result = trackedDerived(source, compute, {
@@ -397,7 +397,7 @@ describe("trackedDerived", () => {
   });
 
   it("trackedDerived: failed computation -> retains delivered baseline and retries failed input", () => {
-    const source = createStore({ count: 0 });
+    const source = new Store({ count: 0 });
     const compute = vi.fn((state: Readonly<{ count: number }>) => {
       if (state.count === 1) { throw new Error("compute"); }
       return state.count;
@@ -415,7 +415,7 @@ describe("trackedDerived", () => {
   });
 
   it("trackedDerived: disposal during a batch -> cancels work and terminates the readable", () => {
-    const source = createStore({ count: 0 });
+    const source = new Store({ count: 0 });
     const cleanup = vi.fn();
     const input = withLifecycle(source, () => cleanup);
     const result = trackedDerived(input, state => state.count);
@@ -437,7 +437,7 @@ describe("trackedDerived", () => {
   });
 
   it("trackedDerived: 100 unrelated writes -> fewer calculations than root identity memoization", () => {
-    const source = createStore({ count: 1, other: 0 });
+    const source = new Store({ count: 1, other: 0 });
     const trackedCompute = vi.fn((state: Readonly<{ count: number }>) => state.count * 2);
     const memoCompute = vi.fn((state: Readonly<{ count: number }>) => state.count * 2);
     const tracked = trackedDerived(source, trackedCompute);
@@ -459,7 +459,7 @@ describe("trackedDerived", () => {
   });
 
   it("trackedDerived: allocated object outputs -> avoids unrelated render invalidations", () => {
-    const source = createStore({ count: 1, other: 0 });
+    const source = new Store({ count: 1, other: 0 });
     const compute = (state: Readonly<{ count: number }>) => ({ doubled: state.count * 2 });
     const tracked = trackedDerived(source, compute);
     const memoized = derived(source, memoizeSelector(compute));

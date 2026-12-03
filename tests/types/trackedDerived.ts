@@ -1,5 +1,5 @@
 import { expectTypeOf } from "vitest";
-import { createStore } from "../../src/index";
+import { Store } from "../../src/index";
 import type { ReadableStore } from "../../src/index";
 import { derived, memoizeSelector, trackedDerived } from "../../src/utils/index";
 import type {
@@ -7,7 +7,7 @@ import type {
   TrackedDerivedOptions,
 } from "../../src/utils/index";
 
-const source = createStore({ count: 1, label: "item" });
+const source = new Store({ count: 1, label: "item" });
 const tracked = trackedDerived(source, state => {
   expectTypeOf(state).toEqualTypeOf<Readonly<{ count: number; label: string }>>();
   return state.count * 2;
@@ -35,16 +35,16 @@ const compared = trackedDerived(source, state => ({ count: state.count }), {
 } satisfies TrackedDerivedOptions<{ count: number }>);
 expectTypeOf(compared.getState()).toEqualTypeOf<Readonly<{ count: number }>>();
 
-const optional = createStore<{ name?: string } | null>(null);
+const optional = new Store<{ name?: string } | null>(null);
 expectTypeOf(trackedDerived(optional, state => state?.name).getState())
   .toEqualTypeOf<string | undefined>();
-const list = createStore<readonly number[]>([1, 2]);
+const list = new Store<readonly number[]>([1, 2]);
 expectTypeOf(trackedDerived(list, state => {
   expectTypeOf(state).toEqualTypeOf<readonly number[]>();
   return state.map(value => value * 2);
 }).getState()).toEqualTypeOf<readonly number[]>();
 
-const date = createStore(new Date(0));
+const date = new Store(new Date(0));
 expectTypeOf(trackedDerived(date, state => state.getTime()).getState())
   .toEqualTypeOf<number>();
 expectTypeOf(trackedDerived(source, state => state).getState())

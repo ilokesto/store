@@ -42,7 +42,7 @@ export interface StoreFamily<Key, Instance> {
  * - clear `() => void` - Releases the current entries, retaining entries created during cleanup.
  * - dispose `() => void` - Permanently releases entries and rejects future lookups.
  * @example
- * const counters = createStoreFamily((id: string) => createStore({ id, count: 0 }));
+ * const counters = createStoreFamily((id: string) => new Store({ id, count: 0 }));
  * const counter = counters.get("one");
  * counters.remove("one");
  */

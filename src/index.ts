@@ -1,4 +1,4 @@
-export { Store, createStore, batch } from "./core/index.js";
+export { Store, batch } from "./core/index.js";
 export type {
   Listener,
   Unsubscribe,

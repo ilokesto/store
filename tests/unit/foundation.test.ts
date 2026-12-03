@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { batch, createStore } from "../../src/index";
+import { batch, Store } from "../../src/index";
 import type { ReadableStore, Unsubscribe } from "../../src/index";
 import {
   derived,
@@ -10,8 +10,8 @@ import type { DisposableReadableStore } from "../../src/utils/index";
 
 describe("batch", () => {
   it("batch: nested writes -> immediate reads and one final ordinary delivery", () => {
-    const left = createStore(0);
-    const right = createStore(0);
+    const left = new Store(0);
+    const right = new Store(0);
     const observed: number[][] = [];
     const selections: number[][] = [];
     left.subscribe(() => observed.push([left.getState(), right.getState()]));
@@ -35,7 +35,7 @@ describe("batch", () => {
   });
 
   it("batch: middleware and commit observers -> every commit remains synchronous", () => {
-    const store = createStore(0);
+    const store = new Store(0);
     const records: unknown[] = [];
     const order: string[] = [];
     const replay = Symbol("replay");
@@ -68,7 +68,7 @@ describe("batch", () => {
   });
 
   it("batch: captured registrations and removal -> no retroactive or removed delivery", () => {
-    const store = createStore(0);
+    const store = new Store(0);
     const first = vi.fn();
     const removed = vi.fn();
     const late = vi.fn();
@@ -87,7 +87,7 @@ describe("batch", () => {
   });
 
   it("batch: return to original value -> selectors suppress while invalidations coalesce", () => {
-    const store = createStore(0);
+    const store = new Store(0);
     const listener = vi.fn();
     const selected = vi.fn();
     store.subscribe(listener);
@@ -104,8 +104,8 @@ describe("batch", () => {
   });
 
   it("batch: cross-store reentrant writes -> captured final records precede newer commits", () => {
-    const left = createStore(0);
-    const right = createStore(0);
+    const left = new Store(0);
+    const right = new Store(0);
     const observed: string[] = [];
     left.subscribeSelector(value => value, next => {
       observed.push(`left:${next}`);
@@ -125,7 +125,7 @@ describe("batch", () => {
   });
 
   it("batch: batches inside delivery separated by ordinary writes -> no stale reordering", () => {
-    const store = createStore(0);
+    const store = new Store(0);
     const observed: number[] = [];
     store.subscribeSelector(value => value, next => {
       if (next === 1) {
@@ -142,8 +142,8 @@ describe("batch", () => {
   });
 
   it("batch: reentrant new batch -> pending records from the previous batch are not overwritten", () => {
-    const left = createStore(0);
-    const right = createStore(0);
+    const left = new Store(0);
+    const right = new Store(0);
     const observed: string[] = [];
     left.subscribeSelector(value => value, next => {
       observed.push(`left:${next}`);
@@ -160,7 +160,7 @@ describe("batch", () => {
   });
 
   it("batch: callback and subscriber failures -> all delivery drains and the queue recovers", () => {
-    const store = createStore(0);
+    const store = new Store(0);
     const callbackFailure = Symbol("callback");
     const listenerFailure = new Error("listener");
     const observed: number[] = [];
@@ -186,7 +186,7 @@ describe("batch", () => {
   });
 
   it("batch: callback throws undefined -> original failure survives and writes still notify", () => {
-    const store = createStore(0);
+    const store = new Store(0);
     const listener = vi.fn();
     store.subscribe(listener);
     let caught = false;
@@ -206,7 +206,7 @@ describe("batch", () => {
   });
 
   it("batch: throwing commit observer -> immediate error does not discard final delivery", () => {
-    const store = createStore(0);
+    const store = new Store(0);
     const failure = new Error("commit");
     const stop = store.subscribeCommit(() => { throw failure; });
     const observed: number[] = [];
@@ -225,7 +225,7 @@ describe("batch", () => {
 
 describe("derived", () => {
   it("derived: unobserved inputs -> lazy fresh reads and independently computed initial state", () => {
-    const source = createStore(1);
+    const source = new Store(1);
     const compute = vi.fn((value: number) => value * 2);
     const result = derived(source, compute);
     source.set(2);
@@ -242,8 +242,8 @@ describe("derived", () => {
   });
 
   it("derived: structural tuple inputs and batching -> one final calculation and delivery", () => {
-    const price = createStore(2);
-    const quantity = createStore(3);
+    const price = new Store(2);
+    const quantity = new Store(3);
     const structural: ReadableStore<number> = {
       getState: () => quantity.getState(),
       getInitialState: () => quantity.getInitialState(),
@@ -268,7 +268,7 @@ describe("derived", () => {
   });
 
   it("derived: diamond and direct dependencies -> final consistent result independent of ordering", () => {
-    const source = createStore(1);
+    const source = new Store(1);
     const leftCompute = vi.fn((value: number) => value + 1);
     const rightCompute = vi.fn((value: number) => value * 2);
     const left = derived(source, leftCompute);
@@ -291,7 +291,7 @@ describe("derived", () => {
   });
 
   it("derived: reads inside batch -> current values without intermediate notification", () => {
-    const source = createStore(0);
+    const source = new Store(0);
     const left = derived(source, value => value + 1);
     const right = derived(source, value => value + 2);
     const leaf = derived([left, right] as const, ([a, b]) => a + b);
@@ -309,7 +309,7 @@ describe("derived", () => {
   });
 
   it("derived: source listeners read before derived invalidation -> pull returns current graph", () => {
-    const source = createStore(1);
+    const source = new Store(1);
     const result = derived(source, value => value * 2);
     const reads: number[] = [];
     source.subscribe(() => reads.push(result.getState()));
@@ -323,7 +323,7 @@ describe("derived", () => {
   });
 
   it("derived: custom equality -> stable output references and retained listener baseline", () => {
-    const source = createStore(1);
+    const source = new Store(1);
     const result = derived(source, value => ({ parity: value % 2 }), {
       equalityFn: (previous, next) => previous.parity === next.parity,
     });
@@ -340,7 +340,7 @@ describe("derived", () => {
   });
 
   it("derived: last unsubscribe and resubscription -> connections stop and values refresh", () => {
-    const source = createStore(1);
+    const source = new Store(1);
     const starts = vi.fn();
     const stops = vi.fn();
     const input = withLifecycle(source, () => {
@@ -372,7 +372,7 @@ describe("derived", () => {
   });
 
   it("derived: duplicate tuple source -> one upstream connection", () => {
-    const source = createStore(1);
+    const source = new Store(1);
     const subscribe = vi.spyOn(source, "subscribe");
     const result = derived([source, source] as const, ([a, b]) => a + b);
 
@@ -383,8 +383,8 @@ describe("derived", () => {
   });
 
   it("derived: source cleanup writes and disposes -> disconnect skips teardown computations", () => {
-    const first = createStore(0);
-    const second = createStore(0);
+    const first = new Store(0);
+    const second = new Store(0);
     const input = withLifecycle(second, () => () => {
       input.dispose();
       first.set(1);
@@ -400,8 +400,8 @@ describe("derived", () => {
   });
 
   it("derived: later source startup fails -> previously connected inputs release resources", () => {
-    const first = createStore(0);
-    const second = createStore(0);
+    const first = new Store(0);
+    const second = new Store(0);
     const cleanup = vi.fn();
     const input = withLifecycle(first, () => cleanup);
     const failing = withLifecycle(second, () => { throw new Error("source start"); });
@@ -416,8 +416,8 @@ describe("derived", () => {
   });
 
   it("derived: source cleanup fails -> every connection still disconnects", () => {
-    const first = createStore(0);
-    const second = createStore(0);
+    const first = new Store(0);
+    const second = new Store(0);
     const cleanup = vi.fn();
     const input = withLifecycle(first, () => cleanup);
     const failing = withLifecycle(second, () => () => { throw new Error("source cleanup"); });
@@ -435,7 +435,7 @@ describe("derived", () => {
   });
 
   it("derived: compute failure -> sibling delivery continues and subsequent input recovers", () => {
-    const source = createStore(0);
+    const source = new Store(0);
     const result = derived(source, value => {
       if (value === 1) {
         throw new Error("compute");
@@ -456,7 +456,7 @@ describe("derived", () => {
   });
 
   it("derived: equality failure -> previous output remains the comparison baseline", () => {
-    const source = createStore(0);
+    const source = new Store(0);
     const result = derived(source, value => value, {
       equalityFn: (previous, next) => {
         if (next === 1) {
@@ -475,7 +475,7 @@ describe("derived", () => {
   });
 
   it("derived: throwing reentrant subscriber -> FIFO results drain without recursive delivery", () => {
-    const source = createStore(0);
+    const source = new Store(0);
     const result = derived(source, value => value);
     const failure = new Error("subscriber");
     const observed: number[][] = [];
@@ -502,7 +502,7 @@ describe("derived", () => {
   });
 
   it("derived: last listener removed during source delivery -> pending work is canceled", () => {
-    const source = createStore(0);
+    const source = new Store(0);
     const compute = vi.fn((value: number) => value + 1);
     const result = derived(source, compute);
     const listener = vi.fn();
@@ -517,7 +517,7 @@ describe("derived", () => {
   });
 
   it("derived: disposal -> terminal reads, subscriptions and pending notification cancellation", () => {
-    const source = createStore(0);
+    const source = new Store(0);
     const stopResource = vi.fn();
     const input = withLifecycle(source, () => stopResource);
     const result = derived(input, value => value + 1);
@@ -539,7 +539,7 @@ describe("derived", () => {
   });
 
   it("derived: bounded cache -> recent input tuples are reused and oldest entries are evicted", () => {
-    const source = createStore(1);
+    const source = new Store(1);
     const compute = vi.fn((value: number) => value * 2);
     const result = derived(source, compute, { cacheSize: 2 });
     const stop = result.subscribe(() => undefined);
@@ -600,14 +600,14 @@ describe("memoizeSelector", () => {
     "memoizeSelector: invalid capacity %s -> rejects an unbounded or unusable cache",
     maxSize => {
       expect(() => memoizeSelector((value: number) => value, { maxSize })).toThrow(RangeError);
-      expect(() => derived(createStore(0), value => value, { cacheSize: maxSize })).toThrow(RangeError);
+      expect(() => derived(new Store(0), value => value, { cacheSize: maxSize })).toThrow(RangeError);
     }
   );
 });
 
 describe("withLifecycle", () => {
   it("withLifecycle: duplicate listeners -> starts once and cleans up after the last owner", () => {
-    const source = createStore(0);
+    const source = new Store(0);
     const cleanup = vi.fn();
     const start = vi.fn(() => cleanup);
     const live = withLifecycle(source, start);
@@ -628,7 +628,7 @@ describe("withLifecycle", () => {
   });
 
   it("withLifecycle: reentrant startup subscriptions -> one resource activation owns both", () => {
-    const source = createStore(0);
+    const source = new Store(0);
     const cleanup = vi.fn();
     const listener = vi.fn();
     let inner: Unsubscribe | undefined;
@@ -649,7 +649,7 @@ describe("withLifecycle", () => {
   });
 
   it("withLifecycle: startup fails after acquisition -> owned cleanup and registrations are released", () => {
-    const source = createStore(0);
+    const source = new Store(0);
     const cleanup = vi.fn();
     const listener = vi.fn();
     const failure = new Error("start");
@@ -676,7 +676,7 @@ describe("withLifecycle", () => {
   });
 
   it("withLifecycle: disposal during startup -> returned cleanup still runs exactly once", () => {
-    const source = createStore(0);
+    const source = new Store(0);
     const cleanup = vi.fn();
     const listener = vi.fn();
     let live: DisposableReadableStore<number>;
@@ -695,7 +695,7 @@ describe("withLifecycle", () => {
   });
 
   it("withLifecycle: cleanup resubscribes -> previous resource closes before the next starts", () => {
-    const source = createStore(0);
+    const source = new Store(0);
     const order: string[] = [];
     let again: Unsubscribe | undefined;
     let reconnect = true;
@@ -720,7 +720,7 @@ describe("withLifecycle", () => {
   });
 
   it("withLifecycle: cleanup failures -> remaining cleanup runs and later activation is usable", () => {
-    const source = createStore(0);
+    const source = new Store(0);
     const order: number[] = [];
     const failure = new Error("cleanup");
     const live = withLifecycle(source, ({ onCleanup }) => {
@@ -740,7 +740,7 @@ describe("withLifecycle", () => {
   });
 
   it("withLifecycle: selector registration failure -> no resource is acquired", () => {
-    const source = createStore(0);
+    const source = new Store(0);
     const start = vi.fn();
     const live = withLifecycle(source, start);
 
@@ -752,7 +752,7 @@ describe("withLifecycle", () => {
   });
 
   it("withLifecycle: startup write and subscriber failure -> acquired resources are cleaned", () => {
-    const source = createStore(0);
+    const source = new Store(0);
     const cleanup = vi.fn();
     const listener = vi.fn(() => { throw new Error("listener"); });
     const live = withLifecycle(source, ({ onCleanup }) => {

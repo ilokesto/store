@@ -1,11 +1,11 @@
 import { expect, it } from "vitest";
-import { createStore } from "../../src/index";
+import { Store } from "../../src/index";
 import { derived } from "../../src/utils/index";
 
 it("derived: callback writes an independent store -> ordinary middleware delivery stays synchronous", () => {
-  const input = createStore(0);
+  const input = new Store(0);
   const view = derived(input, value => value);
-  const other = createStore(0);
+  const other = new Store(0);
   const order: string[] = [];
   other.pushMiddleware((action, next) => {
     order.push("before");
