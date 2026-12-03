@@ -1,16 +1,16 @@
 import { describe, expect, it, vi } from "vitest";
 import { batch, Store } from "../../src/index";
 import type { Middleware, ReadableStore } from "../../src/index";
-import { createStoreFamily, focus, withLifecycle } from "../../src/utils/index";
+import { createStoreFamily, derived, withLifecycle } from "../../src/utils/index";
 import type { StoreFamily } from "../../src/utils/index";
 
-describe("focus", () => {
-  it("focus: nested immutable writes -> parent middleware and untouched references are preserved", () => {
+describe("derived writable views", () => {
+  it("derived: nested immutable writes -> parent middleware and untouched references are preserved", () => {
     const initial = { user: { name: "Ada", age: 30 }, items: [1] };
     const parent = new Store(initial);
     const middleware = vi.fn((action, next) => next(action));
     parent.pushMiddleware(middleware);
-    const name = focus(parent, state => state.user.name,
+    const name = derived(parent, state => state.user.name,
       (state, name) => ({ ...state, user: { ...state.user, name } }));
 
     name.update(previous => previous + " Lovelace");
@@ -25,11 +25,11 @@ describe("focus", () => {
     name.dispose();
   });
 
-  it("focus: middleware delays writes -> updater uses the latest parent and selected value", () => {
+  it("derived: middleware delays writes -> updater uses the latest parent and selected value", () => {
     const parent = new Store({ count: 1, other: 0 });
     const pending: Array<() => void> = [];
     parent.pushMiddleware((action, next) => pending.push(() => next(action)));
-    const count = focus(parent, state => state.count,
+    const count = derived(parent, state => state.count,
       (state, count) => ({ ...state, count }));
     count.update(previous => previous + 1);
     parent.replaceState({ count: 10, other: 2 });
@@ -40,11 +40,29 @@ describe("focus", () => {
     count.dispose();
   });
 
-  it("focus: blocked middleware -> write-back and notification never run", () => {
+  it("derived: source update accessor changes -> writes retain the original method and receiver", () => {
+    const parent = new Store({ count: 0 });
+    const original = parent.update;
+    const replacement = vi.fn();
+    let reads = 0;
+    Object.defineProperty(parent, "update", {
+      get: () => reads++ === 0 ? original : replacement,
+    });
+    const count = derived(parent, state => state.count, (state, value) => ({ ...state, count: value }));
+
+    count.set(1);
+    count.update(value => value + 1);
+
+    expect(parent.getState()).toEqual({ count: 2 });
+    expect(replacement).not.toHaveBeenCalled();
+    count.dispose();
+  });
+
+  it("derived: blocked middleware -> write-back and notification never run", () => {
     const parent = new Store({ count: 1 });
     const write = vi.fn((state, count: number) => ({ ...state, count }));
     parent.pushMiddleware(() => undefined);
-    const count = focus(parent, state => state.count, write);
+    const count = derived(parent, state => state.count, write);
     const listener = vi.fn();
     count.subscribe(listener);
 
@@ -56,10 +74,10 @@ describe("focus", () => {
     count.dispose();
   });
 
-  it("focus: same selection and unrelated parent updates -> no write-back or delivery", () => {
+  it("derived: same selection and unrelated parent updates -> no write-back or delivery", () => {
     const parent = new Store({ count: 1, other: 0 });
     const write = vi.fn((state, count: number) => ({ ...state, count }));
-    const count = focus(parent, state => state.count, write);
+    const count = derived(parent, state => state.count, write);
     const listener = vi.fn();
     count.subscribe(listener);
 
@@ -72,11 +90,34 @@ describe("focus", () => {
     count.dispose();
   });
 
-  it("focus: function selection -> set stores literals and update transforms values", () => {
+  it("derived: writable overload with fourth-argument options -> retains equal outputs and caches earlier inputs", () => {
+    const first = { count: 0 };
+    const second = { count: 2 };
+    const parent = new Store(first);
+    const compute = vi.fn((state: Readonly<{ count: number }>) => ({ parity: state.count % 2 }));
+    const view = derived(parent, compute, (state, selection) => ({ ...state, count: selection.parity }), {
+      cacheSize: 2,
+      equalityFn: (previous, next) => previous.parity === next.parity,
+    });
+    const initial = view.getState();
+    const listener = vi.fn();
+    const stop = view.subscribe(listener);
+
+    parent.set(second);
+    parent.set(first);
+
+    expect(view.getState()).toBe(initial);
+    expect(compute).toHaveBeenCalledTimes(2);
+    expect(listener).not.toHaveBeenCalled();
+    stop();
+    view.dispose();
+  });
+
+  it("derived: function selection -> set stores literals and update transforms values", () => {
     const initial = () => 1;
     const replacement = () => 2;
     const parent = new Store({ callback: initial });
-    const callback = focus(parent, state => state.callback,
+    const callback = derived(parent, state => state.callback,
       (state, callback) => ({ ...state, callback }));
 
     callback.set(replacement);
@@ -87,9 +128,9 @@ describe("focus", () => {
     callback.dispose();
   });
 
-  it("focus: optional selection -> caller explicitly creates and deletes missing values", () => {
+  it("derived: optional selection -> caller explicitly creates and deletes missing values", () => {
     const parent = new Store<{ user?: { name: string } }>({});
-    const name = focus(parent, state => state.user?.name,
+    const name = derived(parent, state => state.user?.name,
       (_state, name) => name === undefined ? {} : { user: { name } });
 
     name.set("Ada");
@@ -100,10 +141,10 @@ describe("focus", () => {
     name.dispose();
   });
 
-  it("focus: readonly parent -> exposes only disposable readable methods and output equality", () => {
+  it("derived: readonly parent -> exposes only disposable readable methods and output equality", () => {
     const parent = new Store({ count: 1 });
     const readable: ReadableStore<{ count: number }> = parent;
-    const parity = focus(readable, state => ({ parity: state.count % 2 }), {
+    const parity = derived(readable, state => ({ parity: state.count % 2 }), {
       equalityFn: (previous, next) => previous.parity === next.parity,
     });
     const initial = parity.getState();
@@ -120,9 +161,9 @@ describe("focus", () => {
     parity.dispose();
   });
 
-  it("focus: reentrant writes and duplicate listeners -> FIFO baselines and independent removal", () => {
+  it("derived: reentrant writes and duplicate listeners -> FIFO baselines and independent removal", () => {
     const parent = new Store({ count: 0 });
-    const count = focus(parent, state => state.count,
+    const count = derived(parent, state => state.count,
       (state, count) => ({ ...state, count }));
     const observed: number[][] = [];
     count.subscribeSelector(value => value, next => {
@@ -142,9 +183,9 @@ describe("focus", () => {
     count.dispose();
   });
 
-  it("focus: disposal during batch -> pending notifications and all writes become terminal", () => {
+  it("derived: disposal during batch -> pending notifications and all writes become terminal", () => {
     const parent = new Store({ count: 0 });
-    const count = focus(parent, state => state.count,
+    const count = derived(parent, state => state.count,
       (state, count) => ({ ...state, count }));
     const listener = vi.fn();
     const stop = count.subscribe(listener);
@@ -164,11 +205,11 @@ describe("focus", () => {
     expect(parent.getState().count).toBe(3);
   });
 
-  it("focus: queued middleware action after disposal -> parent remains unchanged", () => {
+  it("derived: queued middleware action after disposal -> parent remains unchanged", () => {
     const parent = new Store({ count: 0 });
     let queued: (() => void) | undefined;
     parent.pushMiddleware((action, next) => { queued = () => next(action); });
-    const count = focus(parent, state => state.count,
+    const count = derived(parent, state => state.count,
       (state, count) => ({ ...state, count }));
     count.set(1);
     count.dispose();
@@ -178,14 +219,14 @@ describe("focus", () => {
     expect(parent.getState()).toEqual({ count: 0 });
   });
 
-  it("focus: nested views -> writes traverse the root middleware once", () => {
+  it("derived: nested views -> writes traverse the root middleware once", () => {
     const parent = new Store({ user: { name: "Ada" }, other: 1 });
     const middleware = vi.fn<Middleware<{ user: { name: string }; other: number }>>(
       (action, next) => next(action)
     );
     parent.pushMiddleware(middleware);
-    const user = focus(parent, state => state.user, (state, user) => ({ ...state, user }));
-    const name = focus(user, state => state.name, (state, name) => ({ ...state, name }));
+    const user = derived(parent, state => state.user, (state, user) => ({ ...state, user }));
+    const name = derived(user, state => state.name, (state, name) => ({ ...state, name }));
 
     name.set("Grace");
 
@@ -234,11 +275,11 @@ describe("createStoreFamily", () => {
     family.dispose();
   });
 
-  it("createStoreFamily: active focused entries removed in batch -> resources and pending deliveries release", () => {
+  it("createStoreFamily: active derived entries removed in batch -> resources and pending deliveries release", () => {
     const parent = new Store({ count: 0 });
     const cleanup = vi.fn();
     const input = withLifecycle(parent, () => cleanup);
-    const family = createStoreFamily((_key: string) => focus(input, state => state.count));
+    const family = createStoreFamily((_key: string) => derived(input, state => state.count));
     const instance = family.get("one");
     const listener = vi.fn();
     const stop = instance.subscribe(listener);

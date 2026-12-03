@@ -1,10 +1,10 @@
 import { expect, it } from "vitest";
 import { Store } from "../../src/index";
-import { focus } from "../../src/utils/index";
+import { derived } from "../../src/utils/index";
 
-it("focus: detached writable methods -> write through the parent until detached disposal", () => {
+it("derived: detached writable methods -> write through the parent until detached disposal", () => {
   const parent = new Store({ count: 1 });
-  const { set, update, dispose } = focus(parent, state => state.count,
+  const { set, update, dispose } = derived(parent, state => state.count,
     (state, count) => ({ ...state, count }));
 
   set(2);
@@ -13,5 +13,5 @@ it("focus: detached writable methods -> write through the parent until detached 
   dispose();
 
   expect(parent.getState().count).toBe(10);
-  expect(() => set(4)).toThrow("Focus is disposed");
+  expect(() => set(4)).toThrow("Writable derived store is disposed");
 });

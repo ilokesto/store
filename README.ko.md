@@ -30,24 +30,32 @@ pnpm add @ilokesto/store
 
 `createStore(initialState)`를 `new Store(initialState)`로 변경하고,
 기존 루트에서 가져오던 유틸리티를 `/utils` 경로에서 가져오도록 변경하세요.
-스토어와 쓰기 가능한 focus에서 `setState(value)`는 `set(value)`로,
+스토어와 쓰기 가능한 파생 뷰에서 `setState(value)`는 `set(value)`로,
 `setState(updater)`는 `update(updater)`로 변경하세요. `set()`에 전달한 함수는
 값 자체로 저장되고 `update()`에 전달한 함수는 다음 상태를 계산합니다.
+`focus(source, read)`는 `derived(source, read)`로,
+`focus(source, read, write, options?)`는 `derived(source, read, write, options?)`로 변경하세요.
+`WritableFocus` 타입은 `WritableDerivedStore`로 변경됩니다.
 `Store` 생성자와 상태 관리 동작은 유지됩니다. 추가 패키지 설치는 필요하지 않습니다.
 
 ```ts
 import { Store, batch } from '@ilokesto/store';
-import { derived, focus } from '@ilokesto/store/utils';
+import { derived } from '@ilokesto/store/utils';
 
 const counter = new Store({ count: 0 });
-const count = focus(counter, state => state.count);
+const count = derived(
+  counter,
+  state => state.count,
+  (state, value) => ({ ...state, count: value }),
+);
 const doubled = derived(count, value => value * 2);
 
 batch(() => {
-  counter.set({ count: 1 });
-  counter.set({ count: 2 });
+  count.set(1);
+  count.update(value => value + 1);
 });
 
+counter.getState(); // { count: 2 }
 doubled.getState(); // 4
 
 doubled.dispose();
@@ -105,8 +113,7 @@ unsubscribe();
 | API | 진입점 | 용도 |
 | --- | --- | --- |
 | `batch` | `@ilokesto/store` | 동기 쓰기의 일반 알림을 합칩니다. 커밋 관찰자는 개별 커밋을 받습니다. |
-| `derived` | `@ilokesto/store/utils` | 하나 이상의 스토어에서 지연 계산되는 읽기 전용 뷰를 만듭니다. |
-| `focus` | `@ilokesto/store/utils` | 선택한 값을 읽거나 불변 방식으로 부모 스토어에 반영합니다. |
+| `derived` | `@ilokesto/store/utils` | 하나 이상의 스토어에서 지연 계산되는 읽기 전용 뷰를 만들며, 단일 쓰기 가능한 원본에 불변 방식으로 값을 반영할 수도 있습니다. |
 | `trackedDerived` | `@ilokesto/store/utils` | 최상위 속성 읽기를 추적하며 중첩 값은 참조로 비교합니다. |
 | `memoizeSelector` | `@ilokesto/store/utils` | 크기가 제한된 입력 캐시에 selector 결과를 저장합니다. |
 | `withLifecycle` | `@ilokesto/store/utils` | 첫 구독에 리소스를 획득하고 마지막 구독 해제에 정리합니다. |

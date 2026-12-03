@@ -6,7 +6,7 @@ import * as utils from '@ilokesto/store/utils';
 test('package exports: core and utils entry points -> expose disjoint public APIs', () => {
   assert.deepEqual(Object.keys(core).sort(), ['Store', 'batch']);
   assert.deepEqual(Object.keys(utils).sort(), [
-    'createStoreFamily', 'derived', 'focus', 'memoizeSelector', 'trackedDerived', 'withLifecycle',
+    'createStoreFamily', 'derived', 'memoizeSelector', 'trackedDerived', 'withLifecycle',
   ]);
 });
 
@@ -21,9 +21,9 @@ test('package exports: internal paths -> reject direct imports', async () => {
   }
 });
 
-test('package exports: store and writable focus -> expose only explicit state writers', () => {
+test('package exports: store and writable derived -> expose only explicit state writers', () => {
   const store = new core.Store({ count: 0 });
-  const count = utils.focus(store, state => state.count, (state, value) => ({ ...state, count: value }));
+  const count = utils.derived(store, state => state.count, (state, value) => ({ ...state, count: value }));
 
   try {
     assert.equal('setState' in store, false);
@@ -33,6 +33,19 @@ test('package exports: store and writable focus -> expose only explicit state wr
     assert.deepEqual(store.getState(), { count: 2 });
   } finally {
     count.dispose();
+  }
+});
+
+test('derived: a read-only source or source tuple with a write function -> rejects writable construction', () => {
+  const store = new core.Store(0);
+  const readonly = utils.derived(store, value => value);
+  const write = (_state, value) => value;
+
+  try {
+    assert.throws(() => utils.derived(readonly, value => value, write), TypeError);
+    assert.throws(() => utils.derived([store], ([value]) => value, write), TypeError);
+  } finally {
+    readonly.dispose();
   }
 });
 
