@@ -121,22 +121,9 @@ export class Store<T> implements StoreApi<T> {
   }
 
   /**
-   * @description Runs a replacement or updater through middleware in registration order.
-   * A resolved value equal under `Object.is` does not commit or notify.
-   * Middleware may delay, transform or discard the action.
-   * @param {SetStateAction<T>} nextState - Replacement or updater passed through middleware.
-   * @example
-   * const store = new Store(0);
-   * store.setState(previous => previous + 1);
-   * store.getState(); // 1
-   */
-  setState(nextState: SetStateAction<T>): void {
-    this.middlewares.dispatch(nextState);
-  }
-
-  /**
    * @description Replaces the value through middleware without invoking callable state.
-   * Non-callable replacements reach middleware unchanged, as with `setState(value)`.
+   * Non-callable replacements reach middleware unchanged. Middleware may delay,
+   * transform or discard the replacement. An equal resolved value does not commit or notify.
    * @param {T} value - Literal replacement, including callable values.
    * @example
    * const store = new Store<() => string>(() => "initial");
@@ -145,11 +132,13 @@ export class Store<T> implements StoreApi<T> {
    * callback(); // "replacement"
    */
   set(value: T): void {
-    this.setState(typeof value === "function" ? () => value : value);
+    this.middlewares.dispatch(typeof value === "function" ? () => value : value);
   }
 
   /**
-   * @description Computes a replacement through the same middleware pipeline as `setState`.
+   * @description Computes a replacement through middleware against the state at execution time.
+   * Middleware may delay, transform or discard the updater. An equal resolved value
+   * does not commit or notify.
    * @param {(previousState: T) => T} updater - Computes the next state from the current state.
    * @example
    * const store = new Store(0);
@@ -157,7 +146,7 @@ export class Store<T> implements StoreApi<T> {
    * store.getState(); // 1
    */
   update(updater: (previousState: T) => T): void {
-    this.setState(updater);
+    this.middlewares.dispatch(updater);
   }
 
   /**

@@ -28,9 +28,13 @@ One package provides two public entry points:
 
 ### Migrating from v2 to v3
 
-Replace `createStore(initialState)` with `new Store(initialState)` and move
-utility imports from the package root to `/utils`. The `Store` constructor
-and state management behavior are unchanged. No additional package is needed.
+Replace `createStore(initialState)` with `new Store(initialState)`, and move
+utility imports from the package root to `/utils`. Replace `setState(value)`
+with `set(value)` and `setState(updater)` with `update(updater)` on stores and
+writable focus views. A function passed to `set()` is stored as a literal,
+whereas a function passed to `update()` computes the next state.
+The `Store` constructor and state management behavior are unchanged.
+No additional package is needed.
 
 ```ts
 import { Store, batch } from '@ilokesto/store';
@@ -87,9 +91,8 @@ Registration evaluates the selector but does not call its listener immediately.
 Framework hooks, persistence helpers, and DevTools integrations belong to higher layers.
 
 Use `set(value)` for literal values, including functions, and `update(updater)` for
-computation. `setState(fn)` always treats its function argument as an updater.
-Non-function `set(value)` replacements reach middleware unchanged, like
-`setState(value)`; function literals are wrapped so they are stored without invocation.
+computation. Non-function replacements and updater callbacks reach middleware
+unchanged; function literals are wrapped so they are stored without invocation.
 `Snapshot<T>` preserves function call signatures across reads, selectors, and
 derived views; object and array snapshots remain shallowly readonly.
 

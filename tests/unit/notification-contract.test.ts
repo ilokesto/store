@@ -6,11 +6,11 @@ describe("ordered store transitions", () => {
     const store = new Store(0);
     const received: number[] = [];
     store.subscribe(() => {
-      if (store.getState() === 1) store.setState(2);
+      if (store.getState() === 1) store.set(2);
     });
     store.subscribeSelector((state) => state, (value) => received.push(value));
 
-    store.setState(1);
+    store.set(1);
 
     expect(received).toEqual([1, 2]);
     expect(store.getState()).toBe(2);
@@ -23,7 +23,7 @@ describe("ordered store transitions", () => {
     store.subscribe(() => unsubscribe());
     unsubscribe = store.subscribe(later);
 
-    store.setState(1);
+    store.set(1);
 
     expect(later).not.toHaveBeenCalled();
   });
@@ -35,7 +35,7 @@ describe("ordered store transitions", () => {
     store.subscribe(listener);
     unsubscribe();
 
-    store.setState(1);
+    store.set(1);
 
     expect(listener).toHaveBeenCalledTimes(1);
   });
@@ -45,14 +45,14 @@ describe("ordered store transitions", () => {
     const failure = new Error("listener failed");
     const received: number[] = [];
     const unsubscribe = store.subscribe(() => {
-      if (store.getState() === 1) store.setState(2);
+      if (store.getState() === 1) store.set(2);
       throw failure;
     });
     store.subscribeSelector((state) => state, (value) => received.push(value));
 
     let caught: unknown;
     try {
-      store.setState(1);
+      store.set(1);
     } catch (error) {
       caught = error;
     }
@@ -62,7 +62,7 @@ describe("ordered store transitions", () => {
     expect(caught.errors).toEqual([failure, failure]);
     expect(received).toEqual([1, 2]);
     unsubscribe();
-    store.setState(3);
+    store.set(3);
     expect(received).toEqual([1, 2, 3]);
   });
 
@@ -70,11 +70,11 @@ describe("ordered store transitions", () => {
     const store = new Store(0);
     const received: number[] = [];
     store.subscribeSelector((state) => state, (value) => {
-      if (value < 10_000) store.setState(value + 1);
+      if (value < 10_000) store.set(value + 1);
     });
     store.subscribeSelector((state) => state, (value) => received.push(value));
 
-    store.setState(1);
+    store.set(1);
 
     expect(received).toHaveLength(10_000);
     expect(received[0]).toBe(1);
@@ -88,12 +88,12 @@ describe("ordered store transitions", () => {
     store.subscribeSelector((value) => value, (value) => {
       if (value !== 1) return;
       store.subscribeSelector((next) => next, (next) => before.push(next));
-      store.setState(2);
+      store.set(2);
       store.subscribeSelector((next) => next, (next) => after.push(next));
     });
 
-    store.setState(1);
-    store.setState(3);
+    store.set(1);
+    store.set(3);
 
     expect(before).toEqual([2, 3]);
     expect(after).toEqual([3]);
@@ -110,8 +110,8 @@ describe("ordered store transitions", () => {
       (next, previous) => received.push([next, previous]),
     );
 
-    expect(() => store.setState(1)).toThrow(AggregateError);
-    store.setState(2);
+    expect(() => store.set(1)).toThrow(AggregateError);
+    store.set(2);
 
     expect(received).toEqual([[2, 0]]);
   });

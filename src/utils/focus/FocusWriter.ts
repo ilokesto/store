@@ -1,4 +1,4 @@
-import type { Selector, SetStateAction, Snapshot, StoreApi } from "../../core/index.js";
+import type { Selector, Snapshot, StoreApi } from "../../core/index.js";
 
 type ParentUpdate<State> = {
   readonly receiver: object;
@@ -29,7 +29,7 @@ export class FocusWriter<State, Selection> {
    * const store = new Store({ name: "Ada" });
    * const writer = new FocusWriter({ receiver: store, update: store.update },
    *   state => state.name, (state, name) => ({ ...state, name }));
-   * writer.setState("Grace");
+   * writer.update(() => "Grace");
    * store.getState(); // { name: "Grace" }
    * writer.dispose();
    */
@@ -59,23 +59,6 @@ export class FocusWriter<State, Selection> {
       const next = updater(previous);
       return Object.is(previous, next) ? state : write(state, next);
     });
-  }
-
-  /**
-   * @description Treats a callable action as an updater and other actions as replacements.
-   * @param {SetStateAction<Selection>} action - Replacement selection or function computing one.
-   * @example
-   * const store = new Store({ count: 0 });
-   * const writer = new FocusWriter({ receiver: store, update: store.update },
-   *   state => state.count, (state, count) => ({ ...state, count }));
-   * writer.setState(2);
-   * store.getState(); // { count: 2 }
-   * writer.dispose();
-   */
-  setState(action: SetStateAction<Selection>): void {
-    this.update(typeof action === "function"
-      ? action as (previous: Selection) => Selection
-      : () => action);
   }
 
   /**

@@ -35,13 +35,20 @@ export type Unsubscribe = () => void;
  */
 export type Dispatch<A> = (value: A) => void;
 /**
- * A replacement value or an updater evaluated against the current state.
- * Use {@link Store.set} when the replacement itself is a function.
+ * An action passed through middleware: a replacement value or an updater
+ * evaluated against the current state. Use {@link Store.set} for literal
+ * replacements, including functions, and {@link Store.update} for calculations.
  * @example
- * const increment: SetStateAction<number> = previous => previous + 1;
  * const store = new Store(0);
- * store.setState(increment);
- * store.getState(); // 1
+ * const actions: SetStateAction<number>[] = [];
+ * store.pushMiddleware((action, next) => {
+ *   actions.push(action);
+ *   next(action);
+ * });
+ * store.set(1);
+ * store.update(previous => previous + 1);
+ * // actions contains the literal 1 and the updater function.
+ * store.getState(); // 2
  */
 export type SetStateAction<S> = S | ((prevState: S) => S);
 /**
@@ -140,8 +147,6 @@ export interface ReadableStore<T> {
  * writable.getState(); // 1
  */
 export interface StoreApi<T> extends ReadableStore<T> {
-  /** Sends a replacement or updater through the middleware pipeline. */
-  setState(nextState: SetStateAction<T>): void;
   /** Sends a literal replacement, including callable values, through middleware. */
   set(value: T): void;
   /** Sends an updater through middleware; returning the same value skips a commit. */

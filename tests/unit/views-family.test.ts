@@ -80,7 +80,7 @@ describe("focus", () => {
       (state, callback) => ({ ...state, callback }));
 
     callback.set(replacement);
-    callback.setState(previous => () => previous() + 1);
+    callback.update(previous => () => previous() + 1);
 
     expect(parent.getState().callback()).toBe(3);
     expect(callback.getInitialState()).toBe(initial);
@@ -134,7 +134,7 @@ describe("focus", () => {
     first();
     count.subscribeSelector(value => value, (next, previous) => observed.push([next, previous]));
 
-    count.setState(previous => previous + 1);
+    count.update(previous => previous + 1);
 
     expect(observed).toEqual([[1, 0], [2, 1], [3, 2]]);
     expect(listener).toHaveBeenCalledTimes(3);
@@ -158,7 +158,6 @@ describe("focus", () => {
     expect(() => count.getState()).toThrow();
     expect(() => count.subscribe(listener)).toThrow();
     expect(() => count.set(2)).toThrow();
-    expect(() => count.setState(2)).toThrow();
     expect(() => count.update(value => value + 1)).toThrow();
     expect(() => { count.dispose(); stop(); }).not.toThrow();
     parent.set({ count: 3 });

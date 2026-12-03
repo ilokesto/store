@@ -1,13 +1,11 @@
 import { derived } from "../derived/index.js";
 import type { DerivedOptions } from "../derived/index.js";
-import type { ReadableStore, Selector, SetStateAction, StoreApi } from "../../core/index.js";
+import type { ReadableStore, Selector, StoreApi } from "../../core/index.js";
 import type { DisposableReadableStore } from "../lifecycle/index.js";
 import { FocusWriter } from "./FocusWriter.js";
 
 /** A disposable view whose writes update its parent through middleware. */
 export interface WritableFocus<T> extends DisposableReadableStore<T> {
-  /** Sends a replacement or updater through the parent's middleware pipeline. */
-  setState(action: SetStateAction<T>): void;
   /** Writes a literal value, including function values, back to the parent. */
   set(value: T): void;
   /** Computes a new selection and immutably writes it back to the parent. */
@@ -35,7 +33,6 @@ export interface WritableFocus<T> extends DisposableReadableStore<T> {
  * - subscribe `(listener: Listener) => Unsubscribe` - Subscribes without an immediate callback.
  * - subscribeSelector `ReadableStore<Selection>["subscribeSelector"]` - Subscribes to a selected value with equality filtering.
  * - dispose `() => void` - Permanently releases owned subscriptions; does not dispose sources.
- * - setState `(action: SetStateAction<Selection>) => void` - Sends a replacement or updater through the parent.
  * - set `(value: Selection) => void` - Writes a literal selection through the parent.
  * - update `(updater: (previous: Selection) => Selection) => void` - Computes a selection and writes it back immutably.
  * @example
@@ -82,7 +79,6 @@ export function focus<State, Selection>(
     ...view,
     update: updater => writer.update(updater),
     set: value => writer.update(() => value),
-    setState: action => writer.setState(action),
     dispose() {
       writer.dispose();
       view.dispose();

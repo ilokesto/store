@@ -28,7 +28,7 @@ describe("Store", () => {
       expect(() => store.subscribeSelector(selector, listener)).toThrow(
         registrationError
       );
-      expect(() => store.setState({ count: 1 })).not.toThrow();
+      expect(() => store.set({ count: 1 })).not.toThrow();
 
       // Then
       expect(listener).not.toHaveBeenCalled();
@@ -41,7 +41,7 @@ describe("Store", () => {
       store.subscribeSelector((state) => state.count, listener);
 
       // When
-      store.setState({ count: 1 });
+      store.set({ count: 1 });
 
       // Then
       expect(listener).toHaveBeenCalledExactlyOnceWith(1, 0);
@@ -54,7 +54,7 @@ describe("Store", () => {
       store.subscribeSelector((state) => state.value, listener);
 
       // When
-      store.setState({ value: Number.NaN, revision: 1 });
+      store.set({ value: Number.NaN, revision: 1 });
 
       // Then
       expect(listener).not.toHaveBeenCalled();
@@ -71,7 +71,7 @@ describe("Store", () => {
       );
 
       // When
-      store.setState({ count: 2 });
+      store.set({ count: 2 });
 
       // Then
       expect(listener).not.toHaveBeenCalled();
@@ -88,7 +88,7 @@ describe("Store", () => {
       unsubscribe();
 
       // When
-      store.setState({ count: 1 });
+      store.set({ count: 1 });
 
       // Then
       expect(listener).not.toHaveBeenCalled();
@@ -111,7 +111,7 @@ describe("Store", () => {
       );
 
       // When
-      store.setState({ count: 1 });
+      store.set({ count: 1 });
 
       // Then
       // The next major contract makes unsubscribe effective before delivery.

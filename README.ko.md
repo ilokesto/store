@@ -30,6 +30,9 @@ pnpm add @ilokesto/store
 
 `createStore(initialState)`를 `new Store(initialState)`로 변경하고,
 기존 루트에서 가져오던 유틸리티를 `/utils` 경로에서 가져오도록 변경하세요.
+스토어와 쓰기 가능한 focus에서 `setState(value)`는 `set(value)`로,
+`setState(updater)`는 `update(updater)`로 변경하세요. `set()`에 전달한 함수는
+값 자체로 저장되고 `update()`에 전달한 함수는 다음 상태를 계산합니다.
 `Store` 생성자와 상태 관리 동작은 유지됩니다. 추가 패키지 설치는 필요하지 않습니다.
 
 ```ts
@@ -87,8 +90,7 @@ unsubscribe();
 프레임워크 hook, 영속화 헬퍼와 DevTools 연동은 상위 계층의 역할입니다.
 
 함수 자체를 포함한 값 교체에는 `set(value)`, 계산에는 `update(updater)`를 사용하세요.
-`setState(fn)`은 전달받은 함수를 항상 updater로 해석합니다.
-함수가 아닌 `set(value)` 값은 `setState(value)`와 같이 미들웨어에 그대로 전달합니다.
+함수가 아닌 교체 값과 updater는 미들웨어에 그대로 전달합니다.
 함수 값은 실행하지 않고 저장할 수 있도록 감싸서 전달합니다.
 `Snapshot<T>`는 읽기, selector와 파생 view에서 함수 호출 시그니처를 보존합니다.
 객체와 배열 스냅샷에는 기존의 얕은 readonly 타입을 유지합니다.
