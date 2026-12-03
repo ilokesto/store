@@ -1,7 +1,7 @@
-import { scheduler } from "../../shared/index.js";
-import type { LifecycleScope } from "../lifecycle/index.js";
 import { Store } from "../../core/index.js";
 import type { Unsubscribe } from "../../shared/index.js";
+import { Scheduler } from "../../shared/index.js";
+import type { LifecycleScope } from "../lifecycle/index.js";
 import type { DerivedState } from "./DerivedState.js";
 import type { DerivedSource } from "./types.js";
 
@@ -97,7 +97,7 @@ export class DerivedConnection<Selection> {
   private disconnect(stops: Unsubscribe[]): void {
     // A source cleanup may write another input before its subscription is removed.
     this.connected = false;
-    scheduler.cancelComputation(this.publish);
+    Scheduler.cancelComputation(this.publish);
     const errors: unknown[] = [];
     for (const stop of stops.reverse()) {
       try {
@@ -136,7 +136,7 @@ export class DerivedConnection<Selection> {
 
   private readonly invalidate = () => {
     if (this.connected) {
-      scheduler.scheduleComputation(this.publish);
+      Scheduler.scheduleComputation(this.publish);
     }
   };
 }

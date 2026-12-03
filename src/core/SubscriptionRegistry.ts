@@ -4,25 +4,6 @@ import type {
 } from "../shared/index.js";
 import { createDisposer, SelectionObserver } from "../shared/index.js";
 
-function register<Value>(
-  registrations: Set<Registration<Value>>,
-  notify: (value: Value) => void
-): Unsubscribe {
-  const registration: Registration<Value> = {
-    active: true,
-    notify,
-  };
-  registrations.add(registration);
-  return createDisposer(() => unregister(registrations, registration)).dispose;
-}
-
-function unregister<Value>(registrations: Set<Registration<Value>>, registration: Registration<Value>): void {
-  registration.active = false;
-  registrations.delete(registration);
-  // Captured notification queues may still contain this inactive registration.
-  registration.notify = undefined;
-}
-
 /**
  * @description Owns independent registrations and captures their identities, not their active flags, at each commit.
  * @example
@@ -57,7 +38,7 @@ export class SubscriptionRegistry<T> {
    * registry.capture().subscriptions.length; // 0
    */
   subscribe(listener: Listener): Unsubscribe {
-    return register(this.subscriptions, () => listener());
+    return SubscriptionRegistry.register(this.subscriptions, () => listener());
   }
 
   /**
@@ -77,7 +58,7 @@ export class SubscriptionRegistry<T> {
    * stop();
    */
   subscribeCommit(listener: (commit: StoreCommit<T>) => void): Unsubscribe {
-    return register(this.observers, listener);
+    return SubscriptionRegistry.register(this.observers, listener);
   }
 
   /**
@@ -104,7 +85,7 @@ export class SubscriptionRegistry<T> {
     equalityFn: EqualityFn<Selection>
   ): Unsubscribe {
     const observer = new SelectionObserver<T, Selection>(this.readState(), selector, listener, equalityFn);
-    return register(this.subscriptions, state => observer.notify(state));
+    return SubscriptionRegistry.register(this.subscriptions, state => observer.notify(state));
   }
 
   /**
@@ -121,5 +102,24 @@ export class SubscriptionRegistry<T> {
    */
   capture(): SubscriptionTargets<T> {
     return { subscriptions: [...this.subscriptions], observers: [...this.observers] };
+  }
+
+  private static register<Value>(
+    registrations: Set<Registration<Value>>,
+    notify: (value: Value) => void
+  ): Unsubscribe {
+    const registration: Registration<Value> = {
+      active: true,
+      notify,
+    };
+    registrations.add(registration);
+    return createDisposer(() => SubscriptionRegistry.unregister(registrations, registration)).dispose;
+  }
+
+  private static unregister<Value>(registrations: Set<Registration<Value>>, registration: Registration<Value>): void {
+    registration.active = false;
+    registrations.delete(registration);
+    // Captured notification queues may still contain this inactive registration.
+    registration.notify = undefined;
   }
 }
