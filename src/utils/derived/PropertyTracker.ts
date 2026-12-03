@@ -31,10 +31,16 @@ export class PropertyTracker {
    */
   static open<Root extends object>(root: Root) {
     const tracker = new PropertyTracker(Reflect.getPrototypeOf(root));
+    const { proxy, revoke } = Proxy.revocable(root, tracker.createHandler<Root>());
+    return { tracker, proxy, revoke };
+  }
+
+  private createHandler<Root extends object>(): ProxyHandler<Root> {
+    const tracker = this;
     const rejectMutation = () => {
       throw new TypeError("Shallow derived compute must not mutate its input");
     };
-    const { proxy, revoke } = Proxy.revocable(root, {
+    return {
       get(target, key) {
         // Raw nested references preserve identity and frozen-property invariants.
         const value = Reflect.get(target, key, target);
@@ -66,8 +72,7 @@ export class PropertyTracker {
       defineProperty: rejectMutation,
       setPrototypeOf: rejectMutation,
       preventExtensions: rejectMutation,
-    });
-    return { tracker, proxy, revoke };
+    };
   }
 
   /**
@@ -80,32 +85,48 @@ export class PropertyTracker {
    * tracker.matches({ count: 2 }); // false
    */
   matches(next: object): boolean {
-    if (this.prototype !== Reflect.getPrototypeOf(next)) {
-      return false;
-    }
+    return this.prototype === Reflect.getPrototypeOf(next) &&
+      this.matchesValues(next) &&
+      this.matchesPresence(next) &&
+      this.matchesDescriptors(next) &&
+      this.matchesKeys(next) &&
+      (this.extensible === undefined || this.extensible === Reflect.isExtensible(next));
+  }
+
+  private matchesValues(next: object): boolean {
     for (const [key, value] of this.values) {
       if (!Object.is(value, Reflect.get(next, key, next))) {
         return false;
       }
     }
+    return true;
+  }
+
+  private matchesPresence(next: object): boolean {
     for (const [key, present] of this.presence) {
       if (present !== Reflect.has(next, key)) {
         return false;
       }
     }
+    return true;
+  }
+
+  private matchesDescriptors(next: object): boolean {
     for (const [key, descriptor] of this.descriptors) {
       if (!PropertyTracker.sameDescriptor(descriptor, Reflect.getOwnPropertyDescriptor(next, key))) {
         return false;
       }
     }
-    if (this.keys !== undefined) {
-      const keys = Reflect.ownKeys(next);
-      if (this.keys.length !== keys.length ||
-        this.keys.some((key, index) => key !== keys[index])) {
-        return false;
-      }
+    return true;
+  }
+
+  private matchesKeys(next: object): boolean {
+    if (this.keys === undefined) {
+      return true;
     }
-    return this.extensible === undefined || this.extensible === Reflect.isExtensible(next);
+    const keys = Reflect.ownKeys(next);
+    return this.keys.length === keys.length &&
+      this.keys.every((key, index) => key === keys[index]);
   }
 
   private static sameDescriptor(

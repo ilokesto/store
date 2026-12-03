@@ -83,26 +83,28 @@ export class DerivedConnection<Selection> {
   connect({ onCleanup }: LifecycleScope): void {
     const stops: Unsubscribe[] = [];
     this.connected = true;
-    onCleanup(() => {
-      // A source cleanup may write another input before its subscription is removed.
-      this.connected = false;
-      scheduler.cancelComputation(this.publish);
-      const errors: unknown[] = [];
-      for (const stop of stops.reverse()) {
-        try {
-          stop();
-        } catch (error) {
-          errors.push(error);
-        }
-      }
-      if (errors.length > 0) {
-        throw new AggregateError(errors, "Derived source cleanup failed");
-      }
-    });
+    onCleanup(() => this.disconnect(stops));
     for (const input of new Set(this.inputs)) {
       stops.push(input.subscribe(this.invalidate));
     }
     this.invalidate();
+  }
+
+  private disconnect(stops: Unsubscribe[]): void {
+    // A source cleanup may write another input before its subscription is removed.
+    this.connected = false;
+    scheduler.cancelComputation(this.publish);
+    const errors: unknown[] = [];
+    for (const stop of stops.reverse()) {
+      try {
+        stop();
+      } catch (error) {
+        errors.push(error);
+      }
+    }
+    if (errors.length > 0) {
+      throw new AggregateError(errors, "Derived source cleanup failed");
+    }
   }
 
   /**
