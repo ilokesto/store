@@ -53,6 +53,11 @@ public. For store-derived computations, pass the selector directly to
 `derived(source, read, { cacheSize })` and dispose the view to release its cache.
 `cacheSize` controls identity input caching; `equalityFn` compares outputs, not inputs.
 Standalone selector memoization with custom input equality is no longer provided.
+Replace `subscribeSelector(selector, listener, equalityFn?)` with
+`subscribe(selector, listener, { equalityFn })` (omit the options when using
+the default `Object.is`). `subscribe(listener)` and `subscribeCommit(listener)`
+retain their existing behavior. Subclasses overriding `subscribe` must
+implement both ordinary subscription overloads.
 The `Store` constructor and state management behavior are unchanged.
 No additional package is needed.
 
@@ -93,7 +98,7 @@ type CounterState = {
 
 const counter = new Store<CounterState>({ count: 0 });
 
-const unsubscribe = counter.subscribeSelector(
+const unsubscribe = counter.subscribe(
   state => state.count,
   (next, previous) => {
     console.log(`${previous} -> ${next}`);
@@ -112,6 +117,9 @@ unsubscribe();
 Treat snapshots as immutable: return a fresh object or array when updating.
 `Object.is` skips unchanged state; selector equality also defaults to `Object.is`.
 Registration evaluates the selector but does not call its listener immediately.
+Use `subscribe(listener)` for argument-free invalidation or
+`subscribe(selector, listener, options?)` for selected values.
+`options.equalityFn` compares the previous selection and the next selection.
 
 Framework hooks, persistence helpers, and DevTools integrations belong to higher layers.
 
@@ -161,8 +169,8 @@ Import independent `ReadableStore<T>`, `WritableStore<T>`, and
 `SubscribableStore<T>` capabilities from the core entry point and
 `DisposableStore` from `/utils`. Combine only the capabilities a caller needs.
 `derived` requires snapshot reads and ordinary `subscribe` (plus `update` for
-write-back), not source-side `subscribeSelector`. `withLifecycle` requires
-reads and both subscription methods. Both return independently disposable views.
+write-back), not the source-side selector overload. `withLifecycle` requires
+reads and both subscription overloads. Both return independently disposable views.
 
 ```ts
 import { Store } from '@ilokesto/store';

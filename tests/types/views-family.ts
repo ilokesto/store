@@ -1,6 +1,6 @@
 import { expectTypeOf } from "vitest";
 import { Store } from "../../src/index";
-import type { ReadableStore, SubscribableStore, WritableStore } from "../../src/index";
+import type { Listener, ReadableStore, SubscribableStore, Unsubscribe, WritableStore } from "../../src/index";
 import { createStoreFamily, derived } from "../../src/utils/index";
 import type { DisposableStore, StoreFamily } from "../../src/utils/index";
 
@@ -29,7 +29,7 @@ const nested = derived(writable, value => value.length, (_value, length) => "x".
 expectTypeOf(nested).toEqualTypeOf<ReadableStore<number> & SubscribableStore<number> & WritableStore<number> & DisposableStore>();
 nested.set(3);
 
-const updateOnly: ReadableStore<string> & Pick<SubscribableStore<string>, "subscribe"> & Pick<WritableStore<string>, "update"> = {
+const updateOnly: ReadableStore<string> & { subscribe(listener: Listener): Unsubscribe } & Pick<WritableStore<string>, "update"> = {
   getState: () => name.getState(),
   getInitialState: () => name.getInitialState(),
   subscribe: listener => name.subscribe(listener),

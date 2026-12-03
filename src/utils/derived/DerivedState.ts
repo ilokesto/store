@@ -1,11 +1,12 @@
-import type { EqualityFn, ReadableStore, Snapshot, SubscribableStore } from "../../core/index.js";
-import { memoizeSelector } from "./memoizeSelector.js";
+import type { EqualityFn, Listener, ReadableStore, Snapshot, Unsubscribe } from "../../core/index.js";
 import type { MemoizedSelector } from "./memoizeSelector.js";
+import { memoizeSelector } from "./memoizeSelector.js";
 import { TrackedComputation } from "./TrackedComputation.js";
 
 // Readonly<unknown> does not retain nullish snapshots in a mapped-type bound.
-export type DerivedSource = ReadableStore<NonNullable<unknown> | null | undefined> &
-  Pick<SubscribableStore<unknown>, "subscribe">;
+export type DerivedSource<State = NonNullable<unknown> | null | undefined> = ReadableStore<State> & {
+  subscribe(listener: Listener): Unsubscribe;
+};
 
 /** Equality and bounded input memoization using snapshot identity. */
 export interface IdentityDerivedOptions<Selection> {

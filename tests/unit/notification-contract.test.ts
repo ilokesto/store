@@ -8,7 +8,7 @@ describe("ordered store transitions", () => {
     store.subscribe(() => {
       if (store.getState() === 1) store.set(2);
     });
-    store.subscribeSelector((state) => state, (value) => received.push(value));
+    store.subscribe((state) => state, (value) => received.push(value));
 
     store.set(1);
 
@@ -48,7 +48,7 @@ describe("ordered store transitions", () => {
       if (store.getState() === 1) store.set(2);
       throw failure;
     });
-    store.subscribeSelector((state) => state, (value) => received.push(value));
+    store.subscribe((state) => state, (value) => received.push(value));
 
     let caught: unknown;
     try {
@@ -69,10 +69,10 @@ describe("ordered store transitions", () => {
   it("does not recursively grow the stack for listener-driven transitions", () => {
     const store = new Store(0);
     const received: number[] = [];
-    store.subscribeSelector((state) => state, (value) => {
+    store.subscribe((state) => state, (value) => {
       if (value < 10_000) store.set(value + 1);
     });
-    store.subscribeSelector((state) => state, (value) => received.push(value));
+    store.subscribe((state) => state, (value) => received.push(value));
 
     store.set(1);
 
@@ -85,11 +85,11 @@ describe("ordered store transitions", () => {
     const store = new Store(0);
     const before: number[] = [];
     const after: number[] = [];
-    store.subscribeSelector((value) => value, (value) => {
+    store.subscribe((value) => value, (value) => {
       if (value !== 1) return;
-      store.subscribeSelector((next) => next, (next) => before.push(next));
+      store.subscribe((next) => next, (next) => before.push(next));
       store.set(2);
-      store.subscribeSelector((next) => next, (next) => after.push(next));
+      store.subscribe((next) => next, (next) => after.push(next));
     });
 
     store.set(1);
@@ -102,7 +102,7 @@ describe("ordered store transitions", () => {
   it("preserves selector baselines across delivery failures", () => {
     const store = new Store(0);
     const received: Array<readonly [number, number]> = [];
-    store.subscribeSelector(
+    store.subscribe(
       (value) => {
         if (value === 1) throw new Error("selection failed");
         return value;
@@ -121,14 +121,14 @@ describe("ordered store transitions", () => {
     const firstFailure = { reason: "first subscriber" };
     const secondFailure = Symbol("second subscriber");
     const received: number[] = [];
-    store.subscribeSelector((value) => value, (value) => {
+    store.subscribe((value) => value, (value) => {
       if (value === 1) store.set(2);
       throw firstFailure;
     });
     store.subscribe(() => {
       throw secondFailure;
     });
-    store.subscribeSelector((value) => value, (value) => received.push(value));
+    store.subscribe((value) => value, (value) => received.push(value));
 
     let caught: unknown;
     try {
@@ -154,15 +154,15 @@ describe("ordered store transitions", () => {
     const store = new Store(0);
     const received: Array<readonly [number, number]> = [];
     const unaffected: number[] = [];
-    store.subscribeSelector(
+    store.subscribe(
       (value) => value,
       (next, previous) => received.push([next, previous]),
-      (previous, next) => {
+      { equalityFn: (previous, next) => {
         if (next === 1) throw new Error("comparison failed");
         return Object.is(previous, next);
-      },
+      } },
     );
-    store.subscribeSelector((value) => value, (value) => unaffected.push(value));
+    store.subscribe((value) => value, (value) => unaffected.push(value));
     expect(() => store.set(1)).toThrow(AggregateError);
 
     store.set(2);
@@ -174,7 +174,7 @@ describe("ordered store transitions", () => {
   it("advances the selection baseline before a listener failure", () => {
     const store = new Store(0);
     const received: Array<readonly [number, number]> = [];
-    store.subscribeSelector(
+    store.subscribe(
       (value) => value,
       (next, previous) => {
         received.push([next, previous]);

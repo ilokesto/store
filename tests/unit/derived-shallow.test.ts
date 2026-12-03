@@ -14,7 +14,7 @@ describe("derived shallow", () => {
     const result = derived(source, compute, { tracking: "shallow" });
     const listener = vi.fn();
     expect(compute).not.toHaveBeenCalled();
-    const stop = result.subscribeSelector(value => value, listener);
+    const stop = result.subscribe(value => value, listener);
 
     source.update(state => ({ ...state, unrelated: 1 }));
     source.update(state => ({ ...state, count: 2 }));
@@ -62,8 +62,8 @@ describe("derived shallow", () => {
     const inherited = derived(source, state => "optional" in state, { tracking: "shallow" });
     const own = derived(source, state => Object.hasOwn(state, "optional"), { tracking: "shallow" });
     const values: boolean[][] = [];
-    inherited.subscribeSelector(value => value, (next, before) => values.push([next, before]));
-    own.subscribeSelector(value => value, (next, before) => values.push([next, before]));
+    inherited.subscribe(value => value, (next, before) => values.push([next, before]));
+    own.subscribe(value => value, (next, before) => values.push([next, before]));
 
     source.set({ optional: undefined });
     source.set({});
@@ -404,7 +404,7 @@ describe("derived shallow", () => {
     });
     const result = derived(source, compute, { tracking: "shallow" });
     const listener = vi.fn();
-    result.subscribeSelector(value => value, listener);
+    result.subscribe(value => value, listener);
 
     expect(() => source.set({ count: 1 })).toThrow(AggregateError);
     expect(() => result.getState()).toThrow("compute");
@@ -432,7 +432,7 @@ describe("derived shallow", () => {
     expect(() => result.getState()).toThrow();
     expect(() => result.getInitialState()).toThrow();
     expect(() => result.subscribe(listener)).toThrow();
-    expect(() => result.subscribeSelector(value => value, listener)).toThrow();
+    expect(() => result.subscribe(value => value, listener)).toThrow();
     expect(() => { stop(); result.dispose(); }).not.toThrow();
   });
 

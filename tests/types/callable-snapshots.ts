@@ -16,9 +16,15 @@ expectTypeOf(store.getState()).toEqualTypeOf<Callback>();
 expectTypeOf(store.getState()(1)).toEqualTypeOf<string>();
 expectTypeOf(store.getInitialState()(1)).toEqualTypeOf<string>();
 expectTypeOf(readable.getState()(1)).toEqualTypeOf<string>();
-store.subscribeSelector(fn => fn(1), (next, previous) => {
+store.subscribe(fn => fn(1), (next, previous) => {
   expectTypeOf(next).toEqualTypeOf<string>();
   expectTypeOf(previous).toEqualTypeOf<string>();
+}, {
+  equalityFn(previous, next) {
+    expectTypeOf(previous).toEqualTypeOf<string>();
+    expectTypeOf(next).toEqualTypeOf<string>();
+    return previous === next;
+  },
 });
 store.subscribeCommit(commit => {
   expectTypeOf(commit.state(1)).toEqualTypeOf<string>();

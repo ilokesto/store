@@ -52,6 +52,10 @@ pnpm add @ilokesto/store
 뷰를 `dispose()`하여 캐시를 해제하세요. `cacheSize`는 참조 기반 입력 캐시 크기를,
 `equalityFn`은 입력이 아닌 출력 비교를 설정합니다. 사용자 정의 입력 동등성 비교가 있는
 독립적인 selector 메모이제이션은 더 이상 제공하지 않습니다.
+`subscribeSelector(selector, listener, equalityFn?)`는
+`subscribe(selector, listener, { equalityFn })`로 변경하세요. 기본 `Object.is`를
+사용할 때는 옵션을 생략합니다. `subscribe(listener)`와 `subscribeCommit(listener)`의
+동작은 유지되며 `subscribe`를 오버라이드한 서브클래스는 두 오버로드를 구현해야 합니다.
 `Store` 생성자와 상태 관리 동작은 유지됩니다. 추가 패키지 설치는 필요하지 않습니다.
 
 ```ts
@@ -91,7 +95,7 @@ type CounterState = {
 
 const counter = new Store<CounterState>({ count: 0 });
 
-const unsubscribe = counter.subscribeSelector(
+const unsubscribe = counter.subscribe(
   state => state.count,
   (next, previous) => {
     console.log(`${previous} -> ${next}`);
@@ -110,6 +114,9 @@ unsubscribe();
 스냅샷은 불변 값으로 다루고 객체나 배열을 변경할 때 새 참조를 반환하세요.
 상태가 `Object.is`로 같으면 알림을 생략하며 selector의 기본 동등성 비교도 `Object.is`입니다.
 등록할 때 selector는 실행하지만 listener를 즉시 호출하지는 않습니다.
+인자 없는 변경 알림에는 `subscribe(listener)`, 선택값 구독에는
+`subscribe(selector, listener, options?)`를 사용하세요.
+`options.equalityFn`은 이전 선택값과 다음 선택값을 비교합니다.
 
 프레임워크 hook, 영속화 헬퍼와 DevTools 연동은 상위 계층의 역할입니다.
 
@@ -158,8 +165,8 @@ store.getState(); // 3
 코어 진입점의 `ReadableStore<T>`, `WritableStore<T>`, `SubscribableStore<T>`와
 `/utils`의 `DisposableStore`를 필요한 기능에 따라 조합하세요.
 `derived`는 스냅샷 읽기와 일반 `subscribe`만 (쓰기 반영 시에는 `update`도)
-원본에 요구하며 `subscribeSelector`는 필요하지 않습니다.
-`withLifecycle`은 읽기와 두 구독 메서드를 요구하며 두 함수 모두 해제 가능한 뷰를 반환합니다.
+원본에 요구하며 선택값 구독 오버로드는 필요하지 않습니다.
+`withLifecycle`은 읽기와 두 구독 오버로드를 요구하며 두 함수 모두 해제 가능한 뷰를 반환합니다.
 
 ```ts
 import { Store } from '@ilokesto/store';

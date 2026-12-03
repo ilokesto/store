@@ -2,14 +2,14 @@ import { describe, expect, it, vi } from "vitest";
 import { Store } from "../../src/index";
 
 describe("Store", () => {
-  describe("subscribeSelector", () => {
+  describe("subscribe with selector", () => {
     it("does not immediately notify selector listeners", () => {
       // Given
       const store = new Store({ count: 0 });
       const listener = vi.fn();
 
       // When
-      store.subscribeSelector((state) => state.count, listener);
+      store.subscribe((state) => state.count, listener);
 
       // Then
       expect(listener).not.toHaveBeenCalled();
@@ -25,7 +25,7 @@ describe("Store", () => {
       };
 
       // When
-      expect(() => store.subscribeSelector(selector, listener)).toThrow(
+      expect(() => store.subscribe(selector, listener)).toThrow(
         registrationError
       );
       expect(() => store.set({ count: 1 })).not.toThrow();
@@ -38,7 +38,7 @@ describe("Store", () => {
       // Given
       const store = new Store({ count: 0 });
       const listener = vi.fn();
-      store.subscribeSelector((state) => state.count, listener);
+      store.subscribe((state) => state.count, listener);
 
       // When
       store.set({ count: 1 });
@@ -51,7 +51,7 @@ describe("Store", () => {
       // Given
       const store = new Store({ value: Number.NaN, revision: 0 });
       const listener = vi.fn();
-      store.subscribeSelector((state) => state.value, listener);
+      store.subscribe((state) => state.value, listener);
 
       // When
       store.set({ value: Number.NaN, revision: 1 });
@@ -64,10 +64,10 @@ describe("Store", () => {
       // Given
       const store = new Store({ count: 1 });
       const listener = vi.fn();
-      store.subscribeSelector(
+      store.subscribe(
         (state) => state.count,
         listener,
-        (previousCount, nextCount) => previousCount === 1 && nextCount === 2
+        { equalityFn: (previousCount, nextCount) => previousCount === 1 && nextCount === 2 }
       );
 
       // When
@@ -81,7 +81,7 @@ describe("Store", () => {
       // Given
       const store = new Store({ count: 0 });
       const listener = vi.fn();
-      const unsubscribe = store.subscribeSelector(
+      const unsubscribe = store.subscribe(
         (state) => state.count,
         listener
       );
@@ -101,11 +101,11 @@ describe("Store", () => {
       const thirdListener = vi.fn();
       let unsubscribeSecond: () => void = () => undefined;
 
-      store.subscribeSelector((state) => state.count, () => {
+      store.subscribe((state) => state.count, () => {
         unsubscribeSecond();
-        store.subscribeSelector((nextState) => nextState.count, thirdListener);
+        store.subscribe((nextState) => nextState.count, thirdListener);
       });
-      unsubscribeSecond = store.subscribeSelector(
+      unsubscribeSecond = store.subscribe(
         (state) => state.count,
         secondListener
       );

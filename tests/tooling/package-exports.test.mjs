@@ -100,7 +100,7 @@ test('package exports: batched core writes -> utils derived publishes only the f
   const source = new core.Store(0);
   const view = utils.derived(source, value => value * 2);
   const observed = [];
-  view.subscribeSelector(value => value, value => observed.push(value));
+  view.subscribe(value => value, value => observed.push(value));
 
   try {
     core.batch(() => {
@@ -111,5 +111,34 @@ test('package exports: batched core writes -> utils derived publishes only the f
     assert.deepEqual(observed, [4]);
   } finally {
     view.dispose();
+  }
+});
+
+test('subscribe: Store and composed views -> exposes one subscription method and retains commit observers', () => {
+  const source = new core.Store({ count: 0 });
+  const derived = utils.derived(source, state => state.count);
+  const live = utils.withLifecycle(derived, () => undefined);
+  const observed = [];
+  const commits = [];
+  const stopCommit = source.subscribeCommit(commit => commits.push(commit.sequence));
+  const stop = live.subscribe(value => value % 2, (next, previous) => observed.push([next, previous]), {
+    equalityFn: Object.is,
+  });
+
+  try {
+    for (const view of [source, derived, live]) {
+      assert.equal('subscribeSelector' in view, false);
+    }
+    core.batch(() => {
+      source.set({ count: 2 });
+      source.set({ count: 3 });
+    });
+    assert.deepEqual(observed, [[1, 0]]);
+    assert.deepEqual(commits, [1, 2]);
+  } finally {
+    stop();
+    stopCommit();
+    live.dispose();
+    derived.dispose();
   }
 });

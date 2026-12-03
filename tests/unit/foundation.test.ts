@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { batch, Store } from "../../src/index";
-import type { ReadableStore, SubscribableStore, Unsubscribe } from "../../src/index";
+import type { Listener, ReadableStore, SubscribableStore, Unsubscribe } from "../../src/index";
 import {
   derived,
   withLifecycle,
@@ -16,7 +16,7 @@ describe("batch", () => {
     const selections: number[][] = [];
     left.subscribe(() => observed.push([left.getState(), right.getState()]));
     right.subscribe(() => observed.push([left.getState(), right.getState()]));
-    left.subscribeSelector(value => value, (next, previous) => selections.push([next, previous]));
+    left.subscribe(value => value, (next, previous) => selections.push([next, previous]));
 
     const result = batch(() => {
       left.set(1);
@@ -91,7 +91,7 @@ describe("batch", () => {
     const listener = vi.fn();
     const selected = vi.fn();
     store.subscribe(listener);
-    store.subscribeSelector(value => value, selected);
+    store.subscribe(value => value, selected);
 
     batch(() => {
       store.set(1);
@@ -107,14 +107,14 @@ describe("batch", () => {
     const left = new Store(0);
     const right = new Store(0);
     const observed: string[] = [];
-    left.subscribeSelector(value => value, next => {
+    left.subscribe(value => value, next => {
       observed.push(`left:${next}`);
       if (next === 1) {
         right.set(2);
         left.set(2);
       }
     });
-    right.subscribeSelector(value => value, next => observed.push(`right:${next}`));
+    right.subscribe(value => value, next => observed.push(`right:${next}`));
 
     batch(() => {
       left.set(1);
@@ -127,14 +127,14 @@ describe("batch", () => {
   it("batch: batches inside delivery separated by ordinary writes -> no stale reordering", () => {
     const store = new Store(0);
     const observed: number[] = [];
-    store.subscribeSelector(value => value, next => {
+    store.subscribe(value => value, next => {
       if (next === 1) {
         batch(() => store.set(2));
         store.set(3);
         batch(() => store.set(4));
       }
     });
-    store.subscribeSelector(value => value, next => observed.push(next));
+    store.subscribe(value => value, next => observed.push(next));
 
     store.set(1);
 
@@ -145,11 +145,11 @@ describe("batch", () => {
     const left = new Store(0);
     const right = new Store(0);
     const observed: string[] = [];
-    left.subscribeSelector(value => value, next => {
+    left.subscribe(value => value, next => {
       observed.push(`left:${next}`);
       batch(() => right.set(2));
     });
-    right.subscribeSelector(value => value, next => observed.push(`right:${next}`));
+    right.subscribe(value => value, next => observed.push(`right:${next}`));
 
     batch(() => {
       left.set(1);
@@ -165,7 +165,7 @@ describe("batch", () => {
     const listenerFailure = new Error("listener");
     const observed: number[] = [];
     const stop = store.subscribe(() => { throw listenerFailure; });
-    store.subscribeSelector(value => value, next => observed.push(next));
+    store.subscribe(value => value, next => observed.push(next));
     let caught: unknown;
 
     try {
@@ -210,7 +210,7 @@ describe("batch", () => {
     const failure = new Error("commit");
     const stop = store.subscribeCommit(() => { throw failure; });
     const observed: number[] = [];
-    store.subscribeSelector(value => value, next => observed.push(next));
+    store.subscribe(value => value, next => observed.push(next));
 
     batch(() => {
       expect(() => store.set(1)).toThrow(AggregateError);
@@ -244,7 +244,7 @@ describe("derived", () => {
   it("derived: structural tuple inputs and batching -> one final calculation and delivery", () => {
     const price = new Store(2);
     const quantity = new Store(3);
-    const structural: ReadableStore<number> & Pick<SubscribableStore<number>, "subscribe"> = {
+    const structural: ReadableStore<number> & { subscribe(listener: Listener): Unsubscribe } = {
       getState: () => quantity.getState(),
       getInitialState: () => quantity.getInitialState(),
       subscribe: listener => quantity.subscribe(listener),
@@ -252,7 +252,7 @@ describe("derived", () => {
     const compute = vi.fn(([p, q]: readonly [number, number]) => p * q);
     const total = derived([price, structural] as const, compute);
     const observed: number[][] = [];
-    total.subscribeSelector(value => value, (next, previous) => observed.push([next, previous]));
+    total.subscribe(value => value, (next, previous) => observed.push([next, previous]));
 
     batch(() => {
       price.set(4);
@@ -294,7 +294,7 @@ describe("derived", () => {
     const right = derived(source, value => value + 2);
     const leaf = derived([left, right] as const, ([a, b]) => a + b);
     const observed: number[][] = [];
-    leaf.subscribeSelector(value => value, (next, previous) => observed.push([next, previous]));
+    leaf.subscribe(value => value, (next, previous) => observed.push([next, previous]));
 
     batch(() => {
       source.set(1);
@@ -327,7 +327,7 @@ describe("derived", () => {
     });
     const initial = result.getState();
     const listener = vi.fn();
-    result.subscribeSelector(value => value, listener);
+    result.subscribe(value => value, listener);
 
     source.set(3);
 
@@ -443,7 +443,7 @@ describe("derived", () => {
     const sibling = derived(source, value => value + 10);
     const observed: number[][] = [];
     const unaffected: number[] = [];
-    result.subscribeSelector(value => value, (next, previous) => observed.push([next, previous]));
+    result.subscribe(value => value, (next, previous) => observed.push([next, previous]));
     sibling.subscribe(() => unaffected.push(sibling.getState()));
 
     expect(() => source.set(1)).toThrow(AggregateError);
@@ -464,7 +464,7 @@ describe("derived", () => {
       },
     });
     const observed: number[][] = [];
-    result.subscribeSelector(value => value, (next, previous) => observed.push([next, previous]));
+    result.subscribe(value => value, (next, previous) => observed.push([next, previous]));
 
     expect(() => source.set(1)).toThrow(AggregateError);
     source.set(2);
@@ -477,13 +477,13 @@ describe("derived", () => {
     const result = derived(source, value => value);
     const failure = new Error("subscriber");
     const observed: number[][] = [];
-    const stop = result.subscribeSelector(value => value, next => {
+    const stop = result.subscribe(value => value, next => {
       if (next < 3) {
         source.set(next + 1);
       }
       throw failure;
     });
-    result.subscribeSelector(value => value, (next, previous) => observed.push([next, previous]));
+    result.subscribe(value => value, (next, previous) => observed.push([next, previous]));
     let caught: unknown;
 
     try {
@@ -532,7 +532,7 @@ describe("derived", () => {
     expect(() => result.getState()).toThrow();
     expect(() => result.getInitialState()).toThrow();
     expect(() => result.subscribe(listener)).toThrow();
-    expect(() => result.subscribeSelector(value => value, listener)).toThrow();
+    expect(() => result.subscribe(value => value, listener)).toThrow();
     expect(() => { result.dispose(); stop(); }).not.toThrow();
   });
 
@@ -742,7 +742,7 @@ describe("withLifecycle", () => {
     const start = vi.fn();
     const live = withLifecycle(source, start);
 
-    expect(() => live.subscribeSelector(() => {
+    expect(() => live.subscribe(() => {
       throw new Error("selector");
     }, () => undefined)).toThrow();
 
