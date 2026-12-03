@@ -1,4 +1,5 @@
 import type { Unsubscribe } from "../../core/index.js";
+import { createDisposer } from "../../core/index.js";
 
 /** Registers owned cleanup, including resources acquired before startup fails. */
 export interface LifecycleScope {
@@ -12,6 +13,7 @@ export type LifecycleStart = (scope: LifecycleScope) => void | Unsubscribe;
 type Registration = {
   active: boolean;
   stop?: Unsubscribe;
+  clearDisposer: Unsubscribe;
 };
 
 type Activation = {
@@ -74,7 +76,7 @@ export class LifecycleController {
   /**
    * @description Owns a registration before calling the source so synchronous reentry can cancel it.
    * @param {() => Unsubscribe} register - Registers on the source and returns its cleanup.
-   * @returns {Unsubscribe} Idempotent removal that reconciles the remaining registrations.
+   * @returns {Unsubscribe} Idempotent removal that releases its references even after owner disposal.
    * @example
    * const store = new Store(0);
    * const controller = new LifecycleController(() => {});
@@ -89,7 +91,13 @@ export class LifecycleController {
    */
   subscribe(register: () => Unsubscribe): Unsubscribe {
     this.assertActive();
-    const registration: Registration = { active: true };
+    const disposer = createDisposer(() => {
+      const cleanupErrors: unknown[] = [];
+      this.stopRegistration(registration, cleanupErrors);
+      this.reconcile(cleanupErrors);
+      LifecycleController.throwErrors(cleanupErrors);
+    });
+    const registration: Registration = { active: true, clearDisposer: disposer.clear };
     const errors: unknown[] = [];
     this.registrations.add(registration);
     try {
@@ -105,12 +113,7 @@ export class LifecycleController {
     }
     this.reconcile(errors);
     LifecycleController.throwErrors(errors);
-    return () => {
-      const cleanupErrors: unknown[] = [];
-      this.stopRegistration(registration, cleanupErrors);
-      this.reconcile(cleanupErrors);
-      LifecycleController.throwErrors(cleanupErrors);
-    };
+    return disposer.dispose;
   }
 
   /**
@@ -142,6 +145,7 @@ export class LifecycleController {
       return;
     }
     registration.active = false;
+    registration.clearDisposer();
     this.registrations.delete(registration);
     const stop = registration.stop;
     registration.stop = undefined;

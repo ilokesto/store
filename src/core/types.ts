@@ -14,7 +14,8 @@ import type { Store } from "./Store.js";
 export type Listener = () => void;
 /**
  * Stops one subscription immediately, including its pending notifications.
- * Repeated calls are safe.
+ * Repeated calls are safe; the returned handle releases registration references
+ * after cleanup.
  * @example
  * const store = new Store(0);
  * const observed: number[] = [];

@@ -1,5 +1,6 @@
 export { batch } from "./scheduling/index.js";
 export { Store } from "./Store.js";
+export { createDisposer } from "./createDisposer.js";
 export type {
     Dispatch,
     EqualityFn,

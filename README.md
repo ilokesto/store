@@ -158,6 +158,9 @@ store.getState(); // 3
 Use `prepend` to run before existing middleware and `append` to run after it.
 Each registration has an independent, idempotent remover. Removing middleware
 does not change a continuation already captured by an earlier write.
+After removal, retaining the remover itself does not retain the registration
+or its owning pipeline. Subscription disposers likewise release registration
+references after unsubscription or disposal of their owning view.
 
 ## Composing stores
 

@@ -1,4 +1,5 @@
 import type { Dispatch, Middleware, MiddlewareOptions, SetStateAction } from "./types.js";
+import { createDisposer } from "./createDisposer.js";
 
 /**
  * @description Composes middleware in registration order; a saved continuation keeps its original chain.
@@ -31,7 +32,7 @@ export class MiddlewarePipeline<T> {
    * @param {Middleware<T>} middleware - Interceptor to register.
    * @param {MiddlewareOptions} options - Required insertion position.
    * @param {"prepend" | "append"} options.position - Before or after existing interceptors.
-   * @returns {() => void} Idempotent remover for this registration.
+   * @returns {() => void} Idempotent remover that releases its registration references.
    * @example
    * const state = new StateContainer(0);
    * const pipeline = new MiddlewarePipeline<number>(action => state.commit(action));
@@ -55,13 +56,13 @@ export class MiddlewarePipeline<T> {
         throw new TypeError('Middleware position must be "prepend" or "append"');
     }
     this.cachedRunner = undefined;
-    return () => {
+    return createDisposer(() => {
       const index = this.middlewares.indexOf(entry);
       if (index !== -1) {
         this.middlewares.splice(index, 1);
         this.cachedRunner = undefined;
       }
-    };
+    }).dispose;
   }
 
   /**

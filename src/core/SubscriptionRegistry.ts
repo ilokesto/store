@@ -1,10 +1,11 @@
 import type {
   EqualityFn, Listener, Selector, SelectorListener, Snapshot, StoreCommit, Unsubscribe,
 } from "./types.js";
+import { createDisposer } from "./createDisposer.js";
 
 export type Registration<Value> = {
   readonly active: boolean;
-  readonly notify: (value: Value) => void;
+  readonly notify: ((value: Value) => void) | undefined;
 };
 
 export type SubscriptionTargets<T> = {
@@ -16,12 +17,17 @@ function register<Value>(
   registrations: Set<Registration<Value>>,
   notify: (value: Value) => void
 ): Unsubscribe {
-  const registration = { active: true, notify };
+  const registration: { active: boolean; notify: ((value: Value) => void) | undefined } = {
+    active: true,
+    notify,
+  };
   registrations.add(registration);
-  return () => {
+  return createDisposer(() => {
     registration.active = false;
     registrations.delete(registration);
-  };
+    // Captured notification queues may still contain this inactive registration.
+    registration.notify = undefined;
+  }).dispose;
 }
 
 /**
