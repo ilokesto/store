@@ -14,7 +14,6 @@ import type {
     ReadableStore,
     Selector,
     SelectorListener,
-    Snapshot,
     SubscribableStore,
     SubscribeArguments,
     SubscribeOptions,
@@ -41,59 +40,10 @@ import type {
  * // changes: [1]
  * unsubscribe();
  */
-export class Store<T> implements ReadableStore<T>, WritableStore<T>, SubscribableStore<T> {
-  private readonly state: StateContainer<T>;
-  private readonly subscriptions = new SubscriptionRegistry<T>(() => this.state.getState());
+export class Store<T> extends StateContainer<T> implements ReadableStore<T>, WritableStore<T>, SubscribableStore<T> {
+  private readonly subscriptions = new SubscriptionRegistry<T>(() => super.getState());
   private readonly notifications = new NotificationDispatcher<T>();
   private readonly middlewares = new MiddlewarePipeline<T>(action => this.applyState(action));
-
-  /**
-   * @description Stores the initial value as-is, including callable values.
-   * @param {T} initialState - Original value retained without cloning or invoking functions.
-   * @example
-   * const store = new Store(() => "initial");
-   * const callback = store.getState();
-   * callback(); // "initial"
-   */
-  constructor(initialState: T) {
-    this.state = new StateContainer(initialState);
-  }
-
-  /**
-   * @description Returns the latest committed value without cloning or freezing it.
-   * @returns {Snapshot<T>} Latest committed snapshot, not a frozen copy.
-   * @example
-   * const store = new Store(1);
-   * const state = store.getState(); // 1
-   */
-  getState(): Snapshot<T> {
-    return this.state.getState();
-  }
-
-  /**
-   * @description Returns the original constructor value, even after later replacements.
-   * @returns {Snapshot<T>} Original snapshot retained at construction.
-   * @example
-   * const store = new Store(1);
-   * store.set(2);
-   * const initial = store.getInitialState(); // 1
-   */
-  getInitialState(): Snapshot<T> {
-    return this.state.getInitialState();
-  }
-
-  /**
-   * @description Returns the latest commit number; unchanged or rejected updates do not advance it.
-   * @returns {number} Store-local count of changed commits.
-   * @example
-   * const store = new Store(0);
-   * store.set(1);
-   * store.set(1);
-   * store.getCommitSequence(); // 1
-   */
-  getCommitSequence(): number {
-    return this.state.getCommitSequence();
-  }
 
   /**
    * @description Observes captured commits before ordinary subscribers, in FIFO order.
@@ -229,7 +179,7 @@ export class Store<T> implements ReadableStore<T>, WritableStore<T>, Subscribabl
   }
 
   private applyState(nextState: SetStateAction<T>, source?: unknown): void {
-    const commit = this.state.commit(nextState, source);
+    const commit = super.commit(nextState, source);
     if (commit !== undefined) {
       this.notifications.enqueue(commit, this.subscriptions.capture());
     }

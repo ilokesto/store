@@ -4,6 +4,10 @@ expectTypeOf<keyof typeof import("@ilokesto/store")>().toEqualTypeOf<"Store" | "
 expectTypeOf<keyof typeof import("@ilokesto/store/utils")>()
   .toEqualTypeOf<"derived" | "createStoreFamily" | "withLifecycle">();
 expectTypeOf<"setState" extends keyof import("@ilokesto/store").Store<number> ? true : false>().toEqualTypeOf<false>();
+expectTypeOf<keyof import("@ilokesto/store").Store<number>>().toEqualTypeOf<
+  "getState" | "getInitialState" | "getCommitSequence" | "subscribeCommit" |
+  "set" | "update" | "addMiddleware" | "subscribe"
+>();
 expectTypeOf<"setState" extends keyof import("@ilokesto/store").WritableStore<number> ? true : false>().toEqualTypeOf<false>();
 
 export { batch, Store } from "@ilokesto/store";
