@@ -9,17 +9,19 @@ export class NotificationError extends AggregateError {}
 /**
  * @description Owns the shared notification and computation queues.
  * @example
- * scheduler.runBatch(() => scheduler.scheduleComputation(() => {}));
+ * Scheduler.runBatch(() => Scheduler.scheduleComputation(() => {}));
  */
-class Scheduler {
-  private batchDepth = 0;
-  private batchSequence = 0;
-  private notificationDepth = 0;
-  private flushing = false;
-  private readonly notifications: Array<() => void> = [];
-  private readonly computations = new Set<() => void>();
+export class Scheduler {
+  private static batchDepth = 0;
+  private static batchSequence = 0;
+  private static notificationDepth = 0;
+  private static flushing = false;
+  private static readonly notifications: Array<() => void> = [];
+  private static readonly computations = new Set<() => void>();
 
-  private collect(errors: unknown[], error: unknown): void {
+  private constructor() {}
+
+  private static collect(errors: unknown[], error: unknown): void {
     if (error instanceof NotificationError) {
       errors.push(...error.errors);
     } else {
@@ -27,46 +29,46 @@ class Scheduler {
     }
   }
 
-  private flush(errors: unknown[]): void {
-    if (!this.canFlush()) {
+  private static flush(errors: unknown[]): void {
+    if (!Scheduler.canFlush()) {
       return;
     }
 
-    this.flushing = true;
+    Scheduler.flushing = true;
     try {
-      this.drainQueues(errors);
+      Scheduler.drainQueues(errors);
     } finally {
-      this.notifications.length = 0;
-      this.computations.clear();
-      this.flushing = false;
+      Scheduler.notifications.length = 0;
+      Scheduler.computations.clear();
+      Scheduler.flushing = false;
     }
   }
 
-  private canFlush(): boolean {
-    return this.batchDepth === 0 && this.notificationDepth === 0 && !this.flushing;
+  private static canFlush(): boolean {
+    return Scheduler.batchDepth === 0 && Scheduler.notificationDepth === 0 && !Scheduler.flushing;
   }
 
-  private drainQueues(errors: unknown[]): void {
+  private static drainQueues(errors: unknown[]): void {
     let index = 0;
-    while (index < this.notifications.length || this.computations.size > 0) {
+    while (index < Scheduler.notifications.length || Scheduler.computations.size > 0) {
       // Ordinary FIFO delivery settles before derived publication. Derived reads
       // pull their inputs, so registration order cannot introduce diamond glitches.
-      const next = index < this.notifications.length
-        ? this.notifications[index++]
-        : this.computations.values().next().value;
+      const next = index < Scheduler.notifications.length
+        ? Scheduler.notifications[index++]
+        : Scheduler.computations.values().next().value;
       if (next === undefined) {
         break;
       }
-      this.execute(next, errors);
+      Scheduler.execute(next, errors);
     }
   }
 
-  private execute(next: () => void, errors: unknown[]): void {
-    this.computations.delete(next);
+  private static execute(next: () => void, errors: unknown[]): void {
+    Scheduler.computations.delete(next);
     try {
       next();
     } catch (error) {
-      this.collect(errors, error);
+      Scheduler.collect(errors, error);
     }
   }
 
@@ -74,27 +76,27 @@ class Scheduler {
    * @description Identifies the current synchronous batch, if any.
    * @returns {number | undefined} Current batch identity, or undefined outside a batch.
    * @example
-   * const sequence = scheduler.runBatch(() => scheduler.getBatchSequence());
+   * const sequence = Scheduler.runBatch(() => Scheduler.getBatchSequence());
    * sequence !== undefined; // true
-   * scheduler.getBatchSequence(); // undefined
+   * Scheduler.getBatchSequence(); // undefined
    */
-  getBatchSequence(): number | undefined {
-    return this.batchDepth > 0 ? this.batchSequence : undefined;
+  static getBatchSequence(): number | undefined {
+    return Scheduler.batchDepth > 0 ? Scheduler.batchSequence : undefined;
   }
 
   /**
    * @description Reports whether ordinary notifications are waiting for delivery.
    * @returns {boolean} Whether the deferred notification queue is nonempty.
    * @example
-   * const pending = scheduler.runBatch(() => {
-   *   scheduler.deferNotification(() => {});
-   *   return scheduler.hasDeferredNotifications();
+   * const pending = Scheduler.runBatch(() => {
+   *   Scheduler.deferNotification(() => {});
+   *   return Scheduler.hasDeferredNotifications();
    * });
    * // pending: true
-   * scheduler.hasDeferredNotifications(); // false
+   * Scheduler.hasDeferredNotifications(); // false
    */
-  hasDeferredNotifications(): boolean {
-    return this.notifications.length > 0;
+  static hasDeferredNotifications(): boolean {
+    return Scheduler.notifications.length > 0;
   }
 
   /**
@@ -102,14 +104,14 @@ class Scheduler {
    * @param {() => void} notify - Delivery callback appended in FIFO order.
    * @example
    * const order: string[] = [];
-   * scheduler.runBatch(() => {
-   *   scheduler.deferNotification(() => order.push("notification"));
+   * Scheduler.runBatch(() => {
+   *   Scheduler.deferNotification(() => order.push("notification"));
    *   order.push("write");
    * });
    * // order: ["write", "notification"]
    */
-  deferNotification(notify: () => void): void {
-    this.notifications.push(notify);
+  static deferNotification(notify: () => void): void {
+    Scheduler.notifications.push(notify);
   }
 
   /**
@@ -118,16 +120,16 @@ class Scheduler {
    * @example
    * const results: string[] = [];
    * const publish = () => { results.push("computed"); };
-   * scheduler.runBatch(() => {
-   *   scheduler.scheduleComputation(publish);
-   *   scheduler.scheduleComputation(publish);
+   * Scheduler.runBatch(() => {
+   *   Scheduler.scheduleComputation(publish);
+   *   Scheduler.scheduleComputation(publish);
    * });
    * // results: ["computed"]
    */
-  scheduleComputation(compute: () => void): void {
-    this.computations.add(compute);
+  static scheduleComputation(compute: () => void): void {
+    Scheduler.computations.add(compute);
     const errors: unknown[] = [];
-    this.flush(errors);
+    Scheduler.flush(errors);
     if (errors.length > 0) {
       throw new NotificationError(errors, "Store notification failed");
     }
@@ -139,14 +141,14 @@ class Scheduler {
    * @example
    * const results: string[] = [];
    * const publish = () => { results.push("computed"); };
-   * scheduler.runBatch(() => {
-   *   scheduler.scheduleComputation(publish);
-   *   scheduler.cancelComputation(publish);
+   * Scheduler.runBatch(() => {
+   *   Scheduler.scheduleComputation(publish);
+   *   Scheduler.cancelComputation(publish);
    * });
    * // results: []
    */
-  cancelComputation(compute: () => void): void {
-    this.computations.delete(compute);
+  static cancelComputation(compute: () => void): void {
+    Scheduler.computations.delete(compute);
   }
 
   /**
@@ -154,22 +156,22 @@ class Scheduler {
    * @param {() => void} notify - Synchronous delivery operation.
    * @example
    * const order: string[] = [];
-   * scheduler.runNotifications(() => {
+   * Scheduler.runNotifications(() => {
    *   order.push("current");
-   *   scheduler.deferNotification(() => order.push("deferred"));
+   *   Scheduler.deferNotification(() => order.push("deferred"));
    * });
    * // order: ["current", "deferred"]
    */
-  runNotifications(notify: () => void): void {
+  static runNotifications(notify: () => void): void {
     const errors: unknown[] = [];
-    this.notificationDepth++;
+    Scheduler.notificationDepth++;
     try {
       notify();
     } catch (error) {
-      this.collect(errors, error);
+      Scheduler.collect(errors, error);
     } finally {
-      this.notificationDepth--;
-      this.flush(errors);
+      Scheduler.notificationDepth--;
+      Scheduler.flush(errors);
     }
     if (errors.length > 0) {
       throw new NotificationError(errors, "Store notification failed");
@@ -182,30 +184,30 @@ class Scheduler {
    * @returns {Result} Callback result after deferred notifications finish.
    * @example
    * const order: string[] = [];
-   * const result = scheduler.runBatch(() => {
-   *   scheduler.deferNotification(() => order.push("notification"));
+   * const result = Scheduler.runBatch(() => {
+   *   Scheduler.deferNotification(() => order.push("notification"));
    *   order.push("write");
    *   return 1;
    * });
    * // result: 1; order: ["write", "notification"]
    */
-  runBatch<Result>(callback: () => Result): Result {
+  static runBatch<Result>(callback: () => Result): Result {
     let result: Result | undefined;
     let failed = false;
     let failure: unknown;
     const errors: unknown[] = [];
-    if (this.batchDepth === 0) {
-      this.batchSequence++;
+    if (Scheduler.batchDepth === 0) {
+      Scheduler.batchSequence++;
     }
-    this.batchDepth++;
+    Scheduler.batchDepth++;
     try {
       result = callback();
     } catch (error) {
       failed = true;
       failure = error;
     } finally {
-      this.batchDepth--;
-      this.flush(errors);
+      Scheduler.batchDepth--;
+      Scheduler.flush(errors);
     }
     if (failed) {
       if (errors.length === 0) {
@@ -219,6 +221,3 @@ class Scheduler {
     return result as Result;
   }
 }
-
-/** The single scheduler used by core and composed views. */
-export const scheduler = new Scheduler();

@@ -1,6 +1,6 @@
-import { NotificationError, scheduler } from "../shared/index.js";
-import type { Registration, SubscriptionTargets, StoreCommit, Notification, BatchedNotification } from "./types.js";
 import type { Snapshot } from "../shared/index.js";
+import { NotificationError, Scheduler } from "../shared/index.js";
+import type { BatchedNotification, Notification, Registration, StoreCommit, SubscriptionTargets } from "./types.js";
 
 /**
  * @description Delivers one store's notifications in commit order and coordinates ordinary batched delivery with other stores.
@@ -44,13 +44,13 @@ export class NotificationDispatcher<T> {
    * stop();
    */
   enqueue(commit: StoreCommit<T>, targets: SubscriptionTargets<T>): void {
-    this.notifications.push({ ...targets, state: commit.state, commit, batchSequence: scheduler.getBatchSequence() });
+    this.notifications.push({ ...targets, state: commit.state, commit, batchSequence: Scheduler.getBatchSequence() });
     this.flushNotifications();
   }
 
   private flushNotifications(initial?: BatchedNotification<T>): void {
     if (!this.notifying) {
-      scheduler.runNotifications(() => this.deliverNotifications(initial));
+      Scheduler.runNotifications(() => this.deliverNotifications(initial));
     }
   }
 
@@ -91,10 +91,10 @@ export class NotificationDispatcher<T> {
   private deliverOrDefer(notification: Notification<T>, errors: unknown[]): void {
     if (notification.batchSequence !== undefined) {
       this.mergeBatchedNotification(notification, notification.batchSequence);
-    } else if (scheduler.hasDeferredNotifications()) {
+    } else if (Scheduler.hasDeferredNotifications()) {
       // An intervening non-batched commit must not overtake a queued batch.
       this.batchedNotification = undefined;
-      scheduler.deferNotification(() => this.flushNotifications({
+      Scheduler.deferNotification(() => this.flushNotifications({
         state: notification.state,
         subscriptions: new Set(notification.subscriptions),
       }));
@@ -121,7 +121,7 @@ export class NotificationDispatcher<T> {
   }
 
   private deferBatch(pending: BatchedNotification<T>): void {
-    scheduler.deferNotification(() => this.deliverDeferredBatch(pending));
+    Scheduler.deferNotification(() => this.deliverDeferredBatch(pending));
   }
 
   private deliverDeferredBatch(pending: BatchedNotification<T>): void {
