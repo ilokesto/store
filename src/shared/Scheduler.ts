@@ -1,3 +1,6 @@
+import { SchedulerContext } from "./SchedulerContext.js";
+import { SchedulerQueue } from "./SchedulerQueue.js";
+
 /**
  * @description Groups internal delivery failures without unpacking user-thrown errors.
  * @example
@@ -7,17 +10,14 @@
 export class NotificationError extends AggregateError {}
 
 /**
- * @description Owns the shared notification and computation queues.
+ * @description Coordinates synchronous scopes and drains the shared notification and computation queues.
  * @example
  * Scheduler.runBatch(() => Scheduler.scheduleComputation(() => {}));
  */
 export class Scheduler {
-  private static batchDepth = 0;
-  private static batchSequence = 0;
-  private static notificationDepth = 0;
+  private static readonly context = new SchedulerContext();
+  private static readonly queue = new SchedulerQueue();
   private static flushing = false;
-  private static readonly notifications: Array<() => void> = [];
-  private static readonly computations = new Set<() => void>();
 
   private constructor() {}
 
@@ -36,35 +36,18 @@ export class Scheduler {
 
     Scheduler.flushing = true;
     try {
-      Scheduler.drainQueues(errors);
+      Scheduler.queue.drain(next => Scheduler.execute(next, errors));
     } finally {
-      Scheduler.notifications.length = 0;
-      Scheduler.computations.clear();
+      Scheduler.queue.clear();
       Scheduler.flushing = false;
     }
   }
 
   private static canFlush(): boolean {
-    return Scheduler.batchDepth === 0 && Scheduler.notificationDepth === 0 && !Scheduler.flushing;
-  }
-
-  private static drainQueues(errors: unknown[]): void {
-    let index = 0;
-    while (index < Scheduler.notifications.length || Scheduler.computations.size > 0) {
-      // Ordinary FIFO delivery settles before derived publication. Derived reads
-      // pull their inputs, so registration order cannot introduce diamond glitches.
-      const next = index < Scheduler.notifications.length
-        ? Scheduler.notifications[index++]
-        : Scheduler.computations.values().next().value;
-      if (next === undefined) {
-        break;
-      }
-      Scheduler.execute(next, errors);
-    }
+    return Scheduler.context.isIdle() && !Scheduler.flushing;
   }
 
   private static execute(next: () => void, errors: unknown[]): void {
-    Scheduler.computations.delete(next);
     try {
       next();
     } catch (error) {
@@ -81,7 +64,7 @@ export class Scheduler {
    * Scheduler.getBatchSequence(); // undefined
    */
   static getBatchSequence(): number | undefined {
-    return Scheduler.batchDepth > 0 ? Scheduler.batchSequence : undefined;
+    return Scheduler.context.getBatchSequence();
   }
 
   /**
@@ -96,7 +79,7 @@ export class Scheduler {
    * Scheduler.hasDeferredNotifications(); // false
    */
   static hasDeferredNotifications(): boolean {
-    return Scheduler.notifications.length > 0;
+    return Scheduler.queue.hasDeferredNotifications();
   }
 
   /**
@@ -111,7 +94,7 @@ export class Scheduler {
    * // order: ["write", "notification"]
    */
   static deferNotification(notify: () => void): void {
-    Scheduler.notifications.push(notify);
+    Scheduler.queue.deferNotification(notify);
   }
 
   /**
@@ -127,7 +110,7 @@ export class Scheduler {
    * // results: ["computed"]
    */
   static scheduleComputation(compute: () => void): void {
-    Scheduler.computations.add(compute);
+    Scheduler.queue.scheduleComputation(compute);
     const errors: unknown[] = [];
     Scheduler.flush(errors);
     if (errors.length > 0) {
@@ -148,7 +131,7 @@ export class Scheduler {
    * // results: []
    */
   static cancelComputation(compute: () => void): void {
-    Scheduler.computations.delete(compute);
+    Scheduler.queue.cancelComputation(compute);
   }
 
   /**
@@ -164,13 +147,13 @@ export class Scheduler {
    */
   static runNotifications(notify: () => void): void {
     const errors: unknown[] = [];
-    Scheduler.notificationDepth++;
+    Scheduler.context.beginNotification();
     try {
       notify();
     } catch (error) {
       Scheduler.collect(errors, error);
     } finally {
-      Scheduler.notificationDepth--;
+      Scheduler.context.endNotification();
       Scheduler.flush(errors);
     }
     if (errors.length > 0) {
@@ -196,17 +179,14 @@ export class Scheduler {
     let failed = false;
     let failure: unknown;
     const errors: unknown[] = [];
-    if (Scheduler.batchDepth === 0) {
-      Scheduler.batchSequence++;
-    }
-    Scheduler.batchDepth++;
+    Scheduler.context.beginBatch();
     try {
       result = callback();
     } catch (error) {
       failed = true;
       failure = error;
     } finally {
-      Scheduler.batchDepth--;
+      Scheduler.context.endBatch();
       Scheduler.flush(errors);
     }
     if (failed) {
