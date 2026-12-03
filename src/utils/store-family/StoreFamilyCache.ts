@@ -138,20 +138,24 @@ export class StoreFamilyCache<Key, Instance extends FamilyStore> implements Stor
     try {
       const create = this.create;
       const instance = create(key);
-      if (this.disposed) {
-        this.releaseEntry(instance, key);
-        this.assertActive();
-      }
-      this.entries.set(key, instance);
-      try {
-        this.options.onCreate?.(instance, key);
-      } catch (error) {
-        this.rollbackCreation(key, instance, error);
-      }
+      this.cacheEntry(key, instance);
       this.assertActive();
       return instance;
     } finally {
       this.creating.delete(key);
+    }
+  }
+
+  private cacheEntry(key: Key, instance: Instance): void {
+    if (this.disposed) {
+      this.releaseEntry(instance, key);
+      this.assertActive();
+    }
+    this.entries.set(key, instance);
+    try {
+      this.options.onCreate?.(instance, key);
+    } catch (error) {
+      this.rollbackCreation(key, instance, error);
     }
   }
 
