@@ -1,6 +1,6 @@
-import { memoizeSelector } from "../selector/index.js";
-import type { MemoizedSelector } from "../selector/index.js";
 import type { EqualityFn, ReadableStore, Snapshot } from "../../core/index.js";
+import { memoizeSelector } from "./memoizeSelector.js";
+import type { MemoizedSelector } from "./memoizeSelector.js";
 import { TrackedComputation } from "./TrackedComputation.js";
 
 // Readonly<unknown> does not retain nullish snapshots in a mapped-type bound.

@@ -2,9 +2,9 @@ import { describe, expect, it, vi } from "vitest";
 import { batch, Store } from "../../src/index";
 import {
   derived,
-  memoizeSelector,
   withLifecycle,
 } from "../../src/utils/index";
+import { memoizeSelector } from "../../src/utils/derived/memoizeSelector";
 import type { ReadableStore } from "../../src/index";
 
 describe("derived shallow", () => {

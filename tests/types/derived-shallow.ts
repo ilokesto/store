@@ -1,7 +1,8 @@
 import { expectTypeOf } from "vitest";
 import { Store } from "../../src/index";
 import type { ReadableStore } from "../../src/index";
-import { derived, memoizeSelector } from "../../src/utils/index";
+import { derived } from "../../src/utils/index";
+import { memoizeSelector } from "../../src/utils/derived/memoizeSelector";
 import type {
   DisposableReadableStore,
   DerivedOptions,

@@ -6,7 +6,7 @@ import * as utils from '@ilokesto/store/utils';
 test('package exports: core and utils entry points -> expose disjoint public APIs', () => {
   assert.deepEqual(Object.keys(core).sort(), ['Store', 'batch']);
   assert.deepEqual(Object.keys(utils).sort(), [
-    'createStoreFamily', 'derived', 'memoizeSelector', 'withLifecycle',
+    'createStoreFamily', 'derived', 'withLifecycle',
   ]);
 });
 
@@ -15,6 +15,9 @@ test('package exports: internal paths -> reject direct imports', async () => {
     '@ilokesto/store/core',
     '@ilokesto/store/core/Store',
     '@ilokesto/store/utils/derived/derived',
+    '@ilokesto/store/utils/derived/memoizeSelector',
+    '@ilokesto/store/dist/utils/derived/memoizeSelector.js',
+    '@ilokesto/store/utils/selector',
     '@ilokesto/store/dist/core/scheduling/scheduler.js',
   ]) {
     await assert.rejects(import(path), { code: 'ERR_PACKAGE_PATH_NOT_EXPORTED' });
