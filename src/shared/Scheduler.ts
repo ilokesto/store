@@ -28,33 +28,45 @@ class Scheduler {
   }
 
   private flush(errors: unknown[]): void {
-    if (this.batchDepth > 0 || this.notificationDepth > 0 || this.flushing) {
+    if (!this.canFlush()) {
       return;
     }
 
     this.flushing = true;
     try {
-      let index = 0;
-      while (index < this.notifications.length || this.computations.size > 0) {
-        // Ordinary FIFO delivery settles before derived publication. Derived reads
-        // pull their inputs, so registration order cannot introduce diamond glitches.
-        const next = index < this.notifications.length
-          ? this.notifications[index++]
-          : this.computations.values().next().value;
-        if (next === undefined) {
-          break;
-        }
-        this.computations.delete(next);
-        try {
-          next();
-        } catch (error) {
-          this.collect(errors, error);
-        }
-      }
+      this.drainQueues(errors);
     } finally {
       this.notifications.length = 0;
       this.computations.clear();
       this.flushing = false;
+    }
+  }
+
+  private canFlush(): boolean {
+    return this.batchDepth === 0 && this.notificationDepth === 0 && !this.flushing;
+  }
+
+  private drainQueues(errors: unknown[]): void {
+    let index = 0;
+    while (index < this.notifications.length || this.computations.size > 0) {
+      // Ordinary FIFO delivery settles before derived publication. Derived reads
+      // pull their inputs, so registration order cannot introduce diamond glitches.
+      const next = index < this.notifications.length
+        ? this.notifications[index++]
+        : this.computations.values().next().value;
+      if (next === undefined) {
+        break;
+      }
+      this.execute(next, errors);
+    }
+  }
+
+  private execute(next: () => void, errors: unknown[]): void {
+    this.computations.delete(next);
+    try {
+      next();
+    } catch (error) {
+      this.collect(errors, error);
     }
   }
 
