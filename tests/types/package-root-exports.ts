@@ -4,8 +4,8 @@ expectTypeOf<keyof typeof import("@ilokesto/store")>().toEqualTypeOf<"Store" | "
 expectTypeOf<keyof typeof import("@ilokesto/store/utils")>()
   .toEqualTypeOf<"derived" | "createStoreFamily" | "withLifecycle">();
 expectTypeOf<"setState" extends keyof import("@ilokesto/store").Store<number> ? true : false>().toEqualTypeOf<false>();
-expectTypeOf<"setState" extends keyof import("@ilokesto/store").StoreApi<number> ? true : false>().toEqualTypeOf<false>();
-expectTypeOf<"setState" extends keyof import("@ilokesto/store/utils").WritableDerivedStore<number> ? true : false>().toEqualTypeOf<false>();
+expectTypeOf<"setState" extends keyof import("@ilokesto/store").WritableStore<number> ? true : false>().toEqualTypeOf<false>();
+expectTypeOf<"setState" extends keyof import("@ilokesto/store/utils").DisposableWritableStore<number> ? true : false>().toEqualTypeOf<false>();
 
 export { Store, batch } from "@ilokesto/store";
 export {
@@ -26,14 +26,14 @@ export type {
   Middleware,
   MiddlewareOptions,
   ReadableStore,
-  StoreApi,
+  WritableStore,
   StoreCommit,
 } from "@ilokesto/store";
 
 export type {
   DerivedOptions,
   SourceValues,
-  WritableDerivedStore,
+  DisposableWritableStore,
   StoreFamily,
   StoreFamilyOptions,
   DisposableReadableStore,
@@ -41,7 +41,7 @@ export type {
   LifecycleStart,
 } from "@ilokesto/store/utils";
 
-type MiddlewareRegistration = import("@ilokesto/store").StoreApi<number>["addMiddleware"];
+type MiddlewareRegistration = import("@ilokesto/store").Store<number>["addMiddleware"];
 expectTypeOf<Parameters<MiddlewareRegistration>>().toEqualTypeOf<[
   middleware: import("@ilokesto/store").Middleware<number>,
   options: import("@ilokesto/store").MiddlewareOptions
@@ -49,5 +49,18 @@ expectTypeOf<Parameters<MiddlewareRegistration>>().toEqualTypeOf<[
 expectTypeOf<ReturnType<MiddlewareRegistration>>().toEqualTypeOf<() => void>();
 expectTypeOf<Extract<"pushMiddleware" | "unshiftMiddleware", keyof import("@ilokesto/store").Store<number>>>()
   .toEqualTypeOf<never>();
-expectTypeOf<Extract<"pushMiddleware" | "unshiftMiddleware", keyof import("@ilokesto/store").StoreApi<number>>>()
+expectTypeOf<Extract<"pushMiddleware" | "unshiftMiddleware", keyof import("@ilokesto/store").WritableStore<number>>>()
   .toEqualTypeOf<never>();
+
+type Readable = import("@ilokesto/store").ReadableStore<number>;
+type Writable = import("@ilokesto/store").WritableStore<number>;
+type DisposableReadable = import("@ilokesto/store/utils").DisposableReadableStore<number>;
+type DisposableWritable = import("@ilokesto/store/utils").DisposableWritableStore<number>;
+expectTypeOf<keyof Writable>().toEqualTypeOf<keyof Readable | "set" | "update">();
+expectTypeOf<keyof DisposableReadable>().toEqualTypeOf<keyof Readable | "dispose">();
+expectTypeOf<keyof DisposableWritable>().toEqualTypeOf<keyof Writable | "dispose">();
+expectTypeOf<import("@ilokesto/store").Store<number>>().toExtend<Writable>();
+expectTypeOf<DisposableWritable>().toExtend<Writable>();
+expectTypeOf<DisposableWritable>().toExtend<DisposableReadable>();
+expectTypeOf<DisposableReadable>().not.toExtend<Writable>();
+expectTypeOf<Writable>().not.toExtend<DisposableWritable>();

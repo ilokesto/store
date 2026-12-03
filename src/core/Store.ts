@@ -11,9 +11,9 @@ import type {
   SelectorListener,
   SetStateAction,
   Snapshot,
-  StoreApi,
   StoreCommit,
   Unsubscribe,
+  WritableStore,
 } from "./types.js";
 
 /**
@@ -35,7 +35,7 @@ import type {
  * // changes: [1]
  * unsubscribe();
  */
-export class Store<T> implements StoreApi<T> {
+export class Store<T> implements WritableStore<T> {
   private readonly state: StateContainer<T>;
   private readonly subscriptions = new SubscriptionRegistry<T>(() => this.state.getState());
   private readonly notifications = new NotificationDispatcher<T>();

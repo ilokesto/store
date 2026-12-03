@@ -1,8 +1,8 @@
 import { expectTypeOf } from "vitest";
 import { Store } from "../../src/index";
-import type { ReadableStore } from "../../src/index";
+import type { ReadableStore, WritableStore } from "../../src/index";
 import { createStoreFamily, derived } from "../../src/utils/index";
-import type { DisposableReadableStore, StoreFamily, WritableDerivedStore } from "../../src/utils/index";
+import type { DisposableReadableStore, StoreFamily, DisposableWritableStore } from "../../src/utils/index";
 
 const parent = new Store({ user: { name: "Ada" }, count: 1 });
 const name = derived(parent, state => {
@@ -20,10 +20,24 @@ const name = derived(parent, state => {
     return previous === next;
   },
 });
-expectTypeOf(name).toEqualTypeOf<WritableDerivedStore<string>>();
+expectTypeOf(name).toEqualTypeOf<DisposableWritableStore<string>>();
 name.set("Grace");
 name.update(previous => previous.toUpperCase());
 name.update(previous => previous + "!");
+const writable: WritableStore<string> = name;
+const nested = derived(writable, value => value.length, (_value, length) => "x".repeat(length));
+expectTypeOf(nested).toEqualTypeOf<DisposableWritableStore<number>>();
+nested.set(3);
+
+const updateOnly: ReadableStore<string> & Pick<WritableStore<string>, "update"> = {
+  getState: () => name.getState(),
+  getInitialState: () => name.getInitialState(),
+  subscribe: listener => name.subscribe(listener),
+  subscribeSelector: (selector, listener, equalityFn) => name.subscribeSelector(selector, listener, equalityFn),
+  update: updater => name.update(updater),
+};
+expectTypeOf(derived(updateOnly, value => value.length, (_value, length) => "x".repeat(length)))
+  .toEqualTypeOf<DisposableWritableStore<number>>();
 
 const readable: ReadableStore<{ user: { name: string }; count: number }> = parent;
 const count = derived(readable, state => state.count);
@@ -36,31 +50,31 @@ type WriteFromReadonly = (
   source: ReadableStore<number>,
   compute: (state: number) => number,
   write: (state: number, value: number) => number
-) => WritableDerivedStore<number>;
+) => DisposableWritableStore<number>;
 type WriteFromTuple = (
   sources: readonly [Store<number>, Store<number>],
   compute: (states: readonly [number, number]) => number,
   write: (states: readonly [number, number], value: number) => readonly [number, number]
-) => WritableDerivedStore<number>;
+) => DisposableWritableStore<number>;
 expectTypeOf<typeof derived extends WriteFromReadonly ? true : false>().toEqualTypeOf<false>();
 expectTypeOf<typeof derived extends WriteFromTuple ? true : false>().toEqualTypeOf<false>();
 
 const optional = new Store<{ name?: string }>({});
 const optionalName = derived(optional, state => state.name,
   (state, name) => ({ ...state, name }));
-expectTypeOf(optionalName).toEqualTypeOf<WritableDerivedStore<string | undefined>>();
+expectTypeOf(optionalName).toEqualTypeOf<DisposableWritableStore<string | undefined>>();
 optionalName.set(undefined);
 
 const callable = derived(new Store({ callback: (): number => 1 }), state => state.callback,
   (state, callback) => ({ ...state, callback }));
-expectTypeOf(callable).toEqualTypeOf<WritableDerivedStore<() => number>>();
+expectTypeOf(callable).toEqualTypeOf<DisposableWritableStore<() => number>>();
 callable.set(() => 2);
 callable.update(previous => () => previous() + 1);
 
 const nullable = new Store<{ id: number } | null>(null);
 const id = derived(nullable, state => state?.id,
   (_state, id) => id === undefined ? null : { id });
-expectTypeOf(id).toEqualTypeOf<WritableDerivedStore<number | undefined>>();
+expectTypeOf(id).toEqualTypeOf<DisposableWritableStore<number | undefined>>();
 
 const family = createStoreFamily((key: { id: number }) => new Store({ id: key.id }), {
   onCreate(instance, key) {

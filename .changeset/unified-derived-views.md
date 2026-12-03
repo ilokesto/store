@@ -3,7 +3,7 @@
 ---
 
 Consolidate `focus` into `derived` and rename `WritableFocus` to
-`WritableDerivedStore`. Read-only `derived(source, compute, options?)` and
+`DisposableWritableStore`. Read-only `derived(source, compute, options?)` and
 multi-source `derived(sources, compute, options?)` remain available.
 For a writable single source, pass a write-back function as the third argument
 and optional comparison/cache settings as the fourth argument:
