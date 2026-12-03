@@ -81,7 +81,7 @@ export class NotificationDispatcher<T> {
           continue;
         }
         try {
-          target.notify(value);
+          target.notify?.(value);
         } catch (error) {
           errors.push(error);
         }

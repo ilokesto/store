@@ -97,7 +97,7 @@ export class Store<T> implements ReadableStore<T>, WritableStore<T>, Subscribabl
    * @description Observes captured commits before ordinary subscribers, in FIFO order.
    * Observer errors join notification errors and never roll back a commit.
    * @param {(commit: StoreCommit<T>) => void} listener - Observer receiving each captured commit before ordinary delivery.
-   * @returns {Unsubscribe} Idempotent disposer for this commit observer.
+   * @returns {Unsubscribe} Idempotent disposer that releases this observer's references.
    * @example
    * const store = new Store(0);
    * const commits: StoreCommit<number>[] = [];
@@ -165,7 +165,7 @@ export class Store<T> implements ReadableStore<T>, WritableStore<T>, Subscribabl
    * @param {Middleware<T>} middleware - Interceptor to register.
    * @param {MiddlewareOptions} options - Required insertion options.
    * @param {"prepend" | "append"} options.position - Before or after existing middleware.
-   * @returns {() => void} Removes only this registration.
+   * @returns {() => void} Removes only this registration and releases the remover's references.
    * @example
    * const store = new Store(0);
    * const removeDouble = store.addMiddleware((action, next) => next(typeof action === "number" ? action * 2 : action), { position: "append" });
@@ -192,7 +192,7 @@ export class Store<T> implements ReadableStore<T>, WritableStore<T>, Subscribabl
    * @param {Selector<T, Selection>} selector - Pure computation over captured state in the selector overload.
    * @param {SubscribeOptions<Selection>} [options] - Optional selector comparison settings.
    * @param {EqualityFn<Selection>} [options.equalityFn] - Equal selections skip delivery; defaults to Object.is.
-   * @returns {Unsubscribe} Idempotent disposer that suppresses pending delivery.
+   * @returns {Unsubscribe} Idempotent disposer that suppresses pending delivery and releases registration references.
    * @example
    * const store = new Store(0);
    * const observed: number[] = [];
