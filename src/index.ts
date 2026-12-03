@@ -4,6 +4,7 @@ export type {
   Unsubscribe,
   Dispatch,
   SetStateAction,
+  SetOptions,
   Snapshot,
   Selector,
   SelectorListener,

@@ -33,6 +33,9 @@ pnpm add @ilokesto/store
 스토어와 쓰기 가능한 파생 뷰에서 `setState(value)`는 `set(value)`로,
 `setState(updater)`는 `update(updater)`로 변경하세요. `set()`에 전달한 함수는
 값 자체로 저장되고 `update()`에 전달한 함수는 다음 상태를 계산합니다.
+`replaceState(value, source?)`는 `set(value, { bypassMiddleware: true, source })`로
+변경하세요. 출처가 없으면 `source`를 생략합니다. 미들웨어 우회는 구조적
+`WritableStore`가 아니라 `Store`의 명시적 기능입니다.
 `focus(source, read)`는 `derived(source, read)`로,
 `focus(source, read, write, options?)`는 `derived(source, read, write, options?)`로 변경하세요.
 스토어 기능 타입은 서로 독립적입니다. 기존 `StoreApi`에서 세 기능이 모두 필요하면
@@ -198,7 +201,10 @@ count.getState() === first; // true
 count.dispose();
 ```
 
-`Store.subscribeCommit`은 개별 커밋을 관찰하며 `Store.replaceState`는 미들웨어 없이 값을 교체합니다.
+`Store.subscribeCommit`은 개별 커밋을 관찰합니다. `Store.set(value)`는 기본적으로
+미들웨어를 거치며 `Store.set(value, { bypassMiddleware: true, source })`는 미들웨어를
+우회해 값을 즉시 커밋하고 선택적 출처를 해당 커밋에만 기록합니다.
+출처를 지정하려면 우회를 명시해야 합니다.
 
 <details>
 <summary>개발</summary>

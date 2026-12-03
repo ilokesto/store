@@ -32,7 +32,7 @@ describe("derived writable views", () => {
     const count = derived(parent, state => state.count,
       (state, count) => ({ ...state, count }));
     count.update(previous => previous + 1);
-    parent.replaceState({ count: 10, other: 2 });
+    parent.set({ count: 10, other: 2 }, { bypassMiddleware: true });
 
     pending.shift()?.();
 
