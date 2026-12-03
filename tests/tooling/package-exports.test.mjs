@@ -38,6 +38,21 @@ test('Store.addMiddleware: missing or invalid position -> rejects without changi
   assert.equal(store.getState(), 3);
 });
 
+test('Store.set: source without explicit bypass -> rejects without dispatch or commit', () => {
+  const store = new core.Store(0);
+  const calls = [];
+  const remove = store.addMiddleware((action, next) => { calls.push(action); next(action); }, { position: 'append' });
+  assert.equal('replaceState' in store, false);
+
+  assert.throws(() => store.set(1, { source: 'restore' }), TypeError);
+  assert.throws(() => store.set(1, { bypassMiddleware: false, source: 'restore' }), TypeError);
+
+  assert.deepEqual(calls, []);
+  assert.equal(store.getState(), 0);
+  assert.equal(store.getCommitSequence(), 0);
+  remove();
+});
+
 test('package exports: store and writable derived -> expose only explicit state writers', () => {
   const store = new core.Store({ count: 0 });
   const count = utils.derived(store, state => state.count, (state, value) => ({ ...state, count: value }));

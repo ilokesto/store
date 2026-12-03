@@ -22,6 +22,7 @@ export type {
     ReadableStore,
     Selector,
     SelectorListener,
+    SetOptions,
     SetStateAction,
     Snapshot,
     StoreCommit,
@@ -61,6 +62,15 @@ expectTypeOf<keyof Writable>().toEqualTypeOf<"set" | "update">();
 expectTypeOf<keyof Subscribable>().toEqualTypeOf<"subscribe">();
 expectTypeOf<"subscribeSelector" extends keyof import("@ilokesto/store").Store<number> ? true : false>().toEqualTypeOf<false>();
 expectTypeOf<keyof Disposable>().toEqualTypeOf<"dispose">();
+type SetOptions = import("@ilokesto/store").SetOptions;
+expectTypeOf<Parameters<import("@ilokesto/store").Store<number>["set"]>>()
+  .toEqualTypeOf<[value: number, options?: SetOptions]>();
+expectTypeOf<Parameters<Writable["set"]>>().toEqualTypeOf<[value: number]>();
+expectTypeOf<"replaceState" extends keyof import("@ilokesto/store").Store<number> ? true : false>().toEqualTypeOf<false>();
+expectTypeOf<{ bypassMiddleware: true; source: symbol }>().toExtend<SetOptions>();
+expectTypeOf<{ bypassMiddleware: false }>().toExtend<SetOptions>();
+expectTypeOf<{ source: symbol }>().not.toExtend<SetOptions>();
+expectTypeOf<{ bypassMiddleware: false; source: symbol }>().not.toExtend<SetOptions>();
 expectTypeOf<import("@ilokesto/store").Store<number>>().toExtend<Readable & Writable & Subscribable>();
 expectTypeOf<import("@ilokesto/store").Store<number>>().not.toExtend<Disposable>();
 expectTypeOf<import("@ilokesto/store/utils").StoreFamily<string, Readable>>().toExtend<Disposable>();

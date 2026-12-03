@@ -126,6 +126,11 @@ export interface MiddlewareOptions {
   readonly position: "prepend" | "append";
 }
 
+/** Direct replacement is opt-in; only a direct commit can carry a source identity. */
+export type SetOptions =
+  | { readonly bypassMiddleware?: false; readonly source?: never }
+  | { readonly bypassMiddleware: true; readonly source?: unknown };
+
 /**
  * Structural snapshot-reading capability, independent of writes and subscriptions.
  * Readonly snapshots are shallow types, not cloned or frozen runtime values.

@@ -9,6 +9,7 @@ export type {
     ReadableStore,
     Selector,
     SelectorListener,
+    SetOptions,
     SetStateAction,
     Snapshot,
     StoreCommit,

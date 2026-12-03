@@ -55,7 +55,7 @@ export class DerivedConnection<Selection> {
     if (this.output === undefined) {
       this.output = new Store<Selection>(this.state.getState());
     } else if (!this.connected) {
-      this.output.replaceState(this.state.getState());
+      this.output.set(this.state.getState(), { bypassMiddleware: true });
     }
     return this.output;
   }
@@ -123,7 +123,7 @@ export class DerivedConnection<Selection> {
   private readonly publish = () => {
     if (this.connected) {
       const next = this.state.getState();
-      this.output?.replaceState(next);
+      this.output?.set(next, { bypassMiddleware: true });
     }
   };
 

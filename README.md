@@ -33,6 +33,10 @@ utility imports from the package root to `/utils`. Replace `setState(value)`
 with `set(value)` and `setState(updater)` with `update(updater)` on stores and
 writable derived views. A function passed to `set()` is stored as a literal,
 whereas a function passed to `update()` computes the next state.
+Replace `replaceState(value, source?)` with
+`set(value, { bypassMiddleware: true, source })` (omit `source` when unused).
+Bypassing middleware remains an explicit capability of `Store`, not the
+structural `WritableStore` contract.
 Replace `focus(source, read)` with `derived(source, read)` and
 `focus(source, read, write, options?)` with `derived(source, read, write, options?)`.
 Store capability types are now independent. Replace the old `StoreApi` with
@@ -209,8 +213,10 @@ count.getState() === first; // true
 count.dispose();
 ```
 
-`Store.subscribeCommit` observes individual commits, and `Store.replaceState`
-replaces a value without middleware.
+`Store.subscribeCommit` observes individual commits. `Store.set(value)`
+normally uses middleware; `Store.set(value, { bypassMiddleware: true, source })`
+commits a literal immediately without middleware and attaches the optional
+source to that commit only. A source requires explicit bypass.
 
 <details>
 <summary>Development</summary>
