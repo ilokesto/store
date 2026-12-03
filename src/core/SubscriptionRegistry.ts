@@ -1,28 +1,28 @@
-import type { StoreCommit, Registration, SubscriptionTargets } from "./types.js";
 import type {
-  EqualityFn, Listener, Selector, SelectorListener, Snapshot, Unsubscribe,
+    EqualityFn, Listener, Selector, SelectorListener, Snapshot, Unsubscribe,
 } from "../shared/index.js";
 import { createDisposer, SelectionObserver } from "../shared/index.js";
+import type { Registration, StoreCommit, SubscriptionTargets } from "./types.js";
 
 /**
  * @description Owns independent registrations and captures their identities, not their active flags, at each commit.
  * @example
  * const registry = new SubscriptionRegistry<number>(() => 0);
  * const stop = registry.subscribe(() => {});
- * registry.capture().subscriptions.length; // 1
+ * registry.capture().stateSubscriptions.length; // 1
  * stop();
- * registry.capture().subscriptions.length; // 0
+ * registry.capture().stateSubscriptions.length; // 0
  */
 export class SubscriptionRegistry<T> {
-  private readonly subscriptions = new Set<Registration<Snapshot<T>>>();
-  private readonly observers = new Set<Registration<StoreCommit<T>>>();
+  private readonly stateSubscriptions = new Set<Registration<Snapshot<T>>>();
+  private readonly commitSubscriptions = new Set<Registration<StoreCommit<T>>>();
 
   /**
    * @description Supplies the current snapshot for establishing selector baselines at registration.
    * @param {() => Snapshot<T>} readState - Reads the underlying state without going through public overrides.
    * @example
    * const registry = new SubscriptionRegistry<number>(() => 0);
-   * registry.capture().subscriptions.length; // 0
+   * registry.capture().stateSubscriptions.length; // 0
    */
   constructor(private readonly readState: () => Snapshot<T>) {}
 
@@ -33,12 +33,12 @@ export class SubscriptionRegistry<T> {
    * @example
    * const registry = new SubscriptionRegistry<number>(() => 0);
    * const stop = registry.subscribe(() => {});
-   * registry.capture().subscriptions.length; // 1
+   * registry.capture().stateSubscriptions.length; // 1
    * stop();
-   * registry.capture().subscriptions.length; // 0
+   * registry.capture().stateSubscriptions.length; // 0
    */
   subscribe(listener: Listener): Unsubscribe {
-    return SubscriptionRegistry.register(this.subscriptions, () => listener());
+    return SubscriptionRegistry.register(this.stateSubscriptions, () => listener());
   }
 
   /**
@@ -58,7 +58,7 @@ export class SubscriptionRegistry<T> {
    * stop();
    */
   subscribeCommit(listener: (commit: StoreCommit<T>) => void): Unsubscribe {
-    return SubscriptionRegistry.register(this.observers, listener);
+    return SubscriptionRegistry.register(this.commitSubscriptions, listener);
   }
 
   /**
@@ -85,23 +85,23 @@ export class SubscriptionRegistry<T> {
     equalityFn: EqualityFn<Selection>
   ): Unsubscribe {
     const observer = new SelectionObserver<T, Selection>(this.readState(), selector, listener, equalityFn);
-    return SubscriptionRegistry.register(this.subscriptions, state => observer.notify(state));
+    return SubscriptionRegistry.register(this.stateSubscriptions, state => observer.notify(state));
   }
 
   /**
    * @description Takes an ordered membership snapshot while leaving later cancellation effective.
    * @returns {SubscriptionTargets<T>} Targets present when the commit was recorded.
-   * - subscriptions `readonly Registration<Snapshot<T>>[]` - Ordinary listeners, including selector registrations.
-   * - observers `readonly Registration<StoreCommit<T>>[]` - Commit observers in registration order.
+   * - stateSubscriptions `readonly Registration<Snapshot<T>>[]` - Ordinary listeners, including selector registrations.
+   * - commitSubscriptions `readonly Registration<StoreCommit<T>>[]` - Commit listeners in registration order.
    * @example
    * const registry = new SubscriptionRegistry<number>(() => 0);
    * const stop = registry.subscribe(() => {});
    * const targets = registry.capture();
    * stop();
-   * targets.subscriptions[0]?.active; // false
+   * targets.stateSubscriptions[0]?.active; // false
    */
   capture(): SubscriptionTargets<T> {
-    return { subscriptions: [...this.subscriptions], observers: [...this.observers] };
+    return { stateSubscriptions: [...this.stateSubscriptions], commitSubscriptions: [...this.commitSubscriptions] };
   }
 
   private static register<Value>(

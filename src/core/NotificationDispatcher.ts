@@ -29,8 +29,8 @@ export class NotificationDispatcher<T> {
    * @param {number} commit.sequence - Store-local change number.
    * @param {unknown} commit.source - Identity associated with this change.
    * @param {SubscriptionTargets<T>} targets - Membership captured at commit time.
-   * @param {readonly Registration<Snapshot<T>>[]} targets.subscriptions - Registrations eligible for ordinary delivery.
-   * @param {readonly Registration<StoreCommit<T>>[]} targets.observers - Registrations eligible for commit observation.
+   * @param {readonly Registration<Snapshot<T>>[]} targets.stateSubscriptions - Registrations eligible for ordinary delivery.
+   * @param {readonly Registration<StoreCommit<T>>[]} targets.commitSubscriptions - Registrations eligible for commit observation.
    * @example
    * const registry = new SubscriptionRegistry<number>(() => 0);
    * const dispatcher = new NotificationDispatcher<number>();
@@ -59,11 +59,11 @@ export class NotificationDispatcher<T> {
     const errors: unknown[] = [];
     try {
       if (initial !== undefined) {
-        this.deliverTargets(initial.state, initial.subscriptions, errors);
+        this.deliverTargets(initial.state, initial.stateSubscriptions, errors);
       }
       // Reentrant commits append to this queue; they never recurse into delivery.
       for (const notification of this.notifications) {
-        this.deliverTargets(notification.commit, notification.observers, errors);
+        this.deliverTargets(notification.commit, notification.commitSubscriptions, errors);
         this.deliverOrDefer(notification, errors);
       }
     } finally {
@@ -96,10 +96,10 @@ export class NotificationDispatcher<T> {
       this.batchedNotification = undefined;
       Scheduler.deferNotification(() => this.flushNotifications({
         state: notification.state,
-        subscriptions: new Set(notification.subscriptions),
+        stateSubscriptions: new Set(notification.stateSubscriptions),
       }));
     } else {
-      this.deliverTargets(notification.state, notification.subscriptions, errors);
+      this.deliverTargets(notification.state, notification.stateSubscriptions, errors);
     }
   }
 
@@ -108,15 +108,15 @@ export class NotificationDispatcher<T> {
     if (pending?.batchSequence !== batchSequence) {
       pending = {
         state: notification.state,
-        subscriptions: new Set(),
+        stateSubscriptions: new Set(),
         batchSequence,
       };
       this.batchedNotification = pending;
       this.deferBatch(pending);
     }
     pending.state = notification.state;
-    for (const subscription of notification.subscriptions) {
-      pending.subscriptions.add(subscription);
+    for (const subscription of notification.stateSubscriptions) {
+      pending.stateSubscriptions.add(subscription);
     }
   }
 
