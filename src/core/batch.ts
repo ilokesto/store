@@ -1,4 +1,4 @@
-import { runBatch } from "../shared/index.js";
+import { scheduler } from "../shared/index.js";
 
 /**
  * @description Coalesces ordinary notifications until the outermost synchronous callback ends.
@@ -25,5 +25,5 @@ export function batch<Result>(
     Extract<Result, PromiseLike<unknown>> extends never ? unknown : never
   )
 ): Result {
-  return runBatch(callback);
+  return scheduler.runBatch(callback);
 }

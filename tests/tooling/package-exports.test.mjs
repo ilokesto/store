@@ -23,7 +23,7 @@ test('package exports: internal paths -> reject direct imports', async () => {
     '@ilokesto/store/shared/createDisposer',
     '@ilokesto/store/shared/scheduler',
     '@ilokesto/store/dist/shared/index.js',
-    '@ilokesto/store/dist/shared/scheduler.js',
+    '@ilokesto/store/dist/shared/Scheduler.js',
   ]) {
     await assert.rejects(import(path), { code: 'ERR_PACKAGE_PATH_NOT_EXPORTED' });
   }
