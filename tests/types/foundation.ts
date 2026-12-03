@@ -60,6 +60,8 @@ const live = withLifecycle(count, ({ onCleanup }) => {
 expectTypeOf(live).toEqualTypeOf<ReadableStore<number> & SubscribableStore<number> & DisposableStore>();
 expectTypeOf(batch(() => 42 as const)).toEqualTypeOf<42>();
 batch(() => count.set(2));
+expectTypeOf<typeof Store.batch>().toEqualTypeOf<typeof batch>();
+expectTypeOf(Store.batch(() => 42 as const)).toEqualTypeOf<42>();
 
 type AcceptsAsync = (() => Promise<number>) extends Parameters<typeof batch<Promise<number>>>[0]
   ? true

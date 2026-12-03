@@ -23,7 +23,7 @@ Or use `npm install @ilokesto/store`. The package ships ESM and TypeScript decla
 
 One package provides two public entry points:
 
-- `@ilokesto/store`: `Store`, `batch`, and core types.
+- `@ilokesto/store`: `Store` and core types.
 - `@ilokesto/store/utils`: store composition utilities and their types.
 
 ### Migrating from v2 to v3
@@ -66,7 +66,7 @@ The `Store` constructor and state management behavior are unchanged.
 No additional package is needed.
 
 ```ts
-import { Store, batch } from '@ilokesto/store';
+import { Store } from '@ilokesto/store';
 import { derived } from '@ilokesto/store/utils';
 
 const counter = new Store({ count: 0 });
@@ -77,7 +77,7 @@ const count = derived(
 );
 const doubled = derived(count, value => value * 2);
 
-batch(() => {
+Store.batch(() => {
   count.set(1);
   count.update(value => value + 1);
 });
@@ -166,7 +166,7 @@ references after unsubscription or disposal of their owning view.
 
 | API | Entry point | Purpose |
 | --- | --- | --- |
-| `batch` | `@ilokesto/store` | Coalesce ordinary notifications during synchronous writes; commit observers still receive each commit. |
+| `Store.batch()` | `@ilokesto/store` | Coalesce ordinary notifications during synchronous writes; commit observers still receive each commit. |
 | `derived` | `@ilokesto/store/utils` | Compute a lazy readable from one or more stores, optionally with immutable write-back to a single writable source. |
 | `withLifecycle` | `@ilokesto/store/utils` | Acquire resources on the first subscription and release them after the last. |
 | `createStoreFamily` | `@ilokesto/store/utils` | Cache stores by key with explicit removal and disposal. |
@@ -235,7 +235,7 @@ pnpm test
 `pnpm test` builds once and runs `test:unit`, `test:types`, and `test:tooling`. Tests live under `tests/unit`, `tests/types`, and `tests/tooling`. Build output goes to `dist/`.
 
 `src/shared` owns the internal scheduler, disposer and common structural types.
-`src/core` owns state, subscriptions, middleware, and the public batch function.
+`src/core` owns state, subscriptions, middleware, and `Store.batch()`.
 `src/utils` composes those contracts. Shared never imports core or utilities,
 and core never imports utilities. The root
 entry point exposes core only, and `src/utils/index.ts` exposes utilities.

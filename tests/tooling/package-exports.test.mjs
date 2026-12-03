@@ -123,9 +123,10 @@ test('package exports: batched core writes -> utils derived publishes only the f
   view.subscribe(value => value, value => observed.push(value));
 
   try {
-    core.batch(() => {
+    core.Store.batch(() => {
       source.set(1);
-      source.set(2);
+      core.batch(() => source.set(2));
+      assert.deepEqual(observed, []);
     });
 
     assert.deepEqual(observed, [4]);
