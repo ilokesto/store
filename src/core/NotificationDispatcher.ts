@@ -5,21 +5,8 @@ import {
   NotificationError,
   runNotifications,
 } from "../shared/index.js";
-import type { Registration, SubscriptionTargets } from "./SubscriptionRegistry.js";
-import type { StoreCommit } from "./types.js";
+import type { Registration, SubscriptionTargets, StoreCommit, Notification, BatchedNotification } from "./types.js";
 import type { Snapshot } from "../shared/index.js";
-
-type Notification<T> = SubscriptionTargets<T> & {
-  readonly state: Snapshot<T>;
-  readonly commit: StoreCommit<T>;
-  readonly batchSequence: number | undefined;
-};
-
-type BatchedNotification<T> = {
-  state: Snapshot<T>;
-  readonly subscriptions: Set<Registration<Snapshot<T>>>;
-  readonly batchSequence?: number;
-};
 
 /**
  * @description Delivers one store's notifications in commit order and coordinates ordinary batched delivery with other stores.

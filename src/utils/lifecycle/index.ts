@@ -3,4 +3,4 @@ export type {
   DisposableStore,
   LifecycleScope,
   LifecycleStart,
-} from "./withLifecycle.js";
+} from "./types.js";

@@ -2,7 +2,8 @@ import { cancelComputation, scheduleComputation } from "../../shared/index.js";
 import type { LifecycleScope } from "../lifecycle/index.js";
 import { Store } from "../../core/index.js";
 import type { Unsubscribe } from "../../shared/index.js";
-import type { DerivedSource, DerivedState } from "./DerivedState.js";
+import type { DerivedState } from "./DerivedState.js";
+import type { DerivedSource } from "./types.js";
 
 /**
  * @description Connects a derived view's output store to its sources for one activation at a time.

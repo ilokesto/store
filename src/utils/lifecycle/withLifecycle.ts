@@ -1,14 +1,6 @@
 import type { ReadableStore, SubscribableStore, SubscribeArguments } from "../../shared/index.js";
 import { LifecycleController } from "./LifecycleController.js";
-import type { LifecycleStart } from "./LifecycleController.js";
-
-export type { LifecycleScope, LifecycleStart } from "./LifecycleController.js";
-
-/** Ownership capability for terminal, idempotent resource release. */
-export interface DisposableStore {
-  /** Permanently releases resources owned by this instance. */
-  dispose(): void;
-}
+import type { LifecycleStart, DisposableStore } from "./types.js";
 
 /**
  * @description Adds first-subscription startup and last-unsubscription cleanup to a readable.

@@ -79,3 +79,25 @@ export type StoreCommit<T> = {
   /** Caller-supplied replacement identity; ordinary updates use undefined. */
   readonly source: unknown;
 };
+
+export type Notification<T> = SubscriptionTargets<T> & {
+  readonly state: Snapshot<T>;
+  readonly commit: StoreCommit<T>;
+  readonly batchSequence: number | undefined;
+};
+
+export type BatchedNotification<T> = {
+  state: Snapshot<T>;
+  readonly subscriptions: Set<Registration<Snapshot<T>>>;
+  readonly batchSequence?: number;
+};
+
+export type Registration<Value> = {
+  readonly active: boolean;
+  readonly notify: ((value: Value) => void) | undefined;
+};
+
+export type SubscriptionTargets<T> = {
+  readonly subscriptions: readonly Registration<Snapshot<T>>[];
+  readonly observers: readonly Registration<StoreCommit<T>>[];
+};

@@ -1,20 +1,5 @@
-import type { EqualityFn, Selector, Snapshot } from "../../shared/index.js";
-
-/** Controls one selector's bounded, least-recently-used input cache. */
-export interface MemoizeSelectorOptions<T> {
-  /** Positive integer entry limit; defaults to one. */
-  readonly maxSize?: number;
-  /** Input equality, not output equality; defaults to Object.is. */
-  readonly equalityFn?: EqualityFn<Snapshot<T>>;
-}
-
-/** A selector with an independently owned cache and explicit release operation. */
-export interface MemoizedSelector<T, Selection> extends Selector<T, Selection> {
-  /** Number of retained input/result pairs. */
-  readonly size: number;
-  /** Releases all cached input/result references. */
-  clear(): void;
-}
+import type { Selector, Snapshot } from "../../shared/index.js";
+import type { MemoizedSelector, MemoizeSelectorOptions } from "./types.js";
 
 /**
  * @description Memoizes a pure selector in a per-instance bounded LRU cache.

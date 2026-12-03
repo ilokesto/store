@@ -1,18 +1,8 @@
-import type { StoreCommit } from "./types.js";
+import type { StoreCommit, Registration, SubscriptionTargets } from "./types.js";
 import type {
   EqualityFn, Listener, Selector, SelectorListener, Snapshot, Unsubscribe,
 } from "../shared/index.js";
 import { createDisposer } from "../shared/index.js";
-
-export type Registration<Value> = {
-  readonly active: boolean;
-  readonly notify: ((value: Value) => void) | undefined;
-};
-
-export type SubscriptionTargets<T> = {
-  readonly subscriptions: readonly Registration<Snapshot<T>>[];
-  readonly observers: readonly Registration<StoreCommit<T>>[];
-};
 
 function register<Value>(
   registrations: Set<Registration<Value>>,
