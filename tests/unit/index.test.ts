@@ -11,7 +11,7 @@ describe("Store", () => {
       throw new Error("notification failed");
     });
     store.subscribeCommit(commit => commits.push(commit));
-    store.pushMiddleware(() => { throw new Error("must bypass middleware"); });
+    store.addMiddleware(() => { throw new Error("must bypass middleware"); }, { position: "append" });
 
     // The replacement bypasses middleware; the reentrant user update does not.
     expect(() => store.replaceState(1, source)).toThrow(AggregateError);
@@ -179,22 +179,22 @@ describe("Store", () => {
     });
   });
 
-  describe("pushMiddleware", () => {
+  describe("addMiddleware append", () => {
     it("wraps writes in middleware execution order", () => {
       const store = new Store({ count: 0 });
       const order: string[] = [];
 
-      store.pushMiddleware((nextState, next) => {
+      store.addMiddleware((nextState, next) => {
         order.push("before-1");
         next(nextState);
         order.push("after-1");
-      });
+      }, { position: "append" });
 
-      store.pushMiddleware((nextState, next) => {
+      store.addMiddleware((nextState, next) => {
         order.push("before-2");
         next(nextState);
         order.push("after-2");
-      });
+      }, { position: "append" });
 
       store.set({ count: 1 });
 
@@ -209,13 +209,13 @@ describe("Store", () => {
     it("middleware can transform state", () => {
       const store = new Store({ count: 0 });
 
-      store.pushMiddleware((nextState, next) => {
+      store.addMiddleware((nextState, next) => {
         if (typeof nextState === "object" && nextState !== null) {
           next({ count: (nextState as { count: number }).count * 10 });
           return;
         }
         next(nextState);
-      });
+      }, { position: "append" });
 
       store.set({ count: 5 });
 
@@ -223,20 +223,20 @@ describe("Store", () => {
     });
   });
 
-  describe("unshiftMiddleware", () => {
+  describe("addMiddleware prepend", () => {
     it("adds middleware to the beginning of the chain", () => {
       const store = new Store({ count: 0 });
       const order: string[] = [];
 
-      store.pushMiddleware((nextState, next) => {
+      store.addMiddleware((nextState, next) => {
         order.push("pushed");
         next(nextState);
-      });
+      }, { position: "append" });
 
-      store.unshiftMiddleware((nextState, next) => {
+      store.addMiddleware((nextState, next) => {
         order.push("unshifted");
         next(nextState);
-      });
+      }, { position: "prepend" });
 
       store.set({ count: 1 });
 
@@ -249,11 +249,11 @@ describe("Store", () => {
       const store = new Store({ count: 0 });
       const order: string[] = [];
 
-      store.pushMiddleware((nextState, next) => {
+      store.addMiddleware((nextState, next) => {
         order.push("middleware-before");
         next(nextState);
         order.push("middleware-after");
-      });
+      }, { position: "append" });
 
       store.subscribe(() => {
         order.push("listener");
@@ -270,17 +270,17 @@ describe("Store", () => {
   });
 
   describe("runner caching", () => {
-    it.each(["pushMiddleware", "unshiftMiddleware"] as const)("%s applies after an earlier write", method => {
+    it.each(["append", "prepend"] as const)("addMiddleware: %s after an earlier write -> invalidates cached runner", position => {
       const store = new Store({ count: 0 });
       const order: string[] = [];
 
       store.set({ count: 1 });
       expect(store.getState()).toEqual({ count: 1 });
 
-      store[method]((nextState, next) => {
+      store.addMiddleware((nextState, next) => {
         order.push("mw");
         next(nextState);
-      });
+      }, { position });
 
       store.set({ count: 2 });
       expect(order).toEqual(["mw"]);

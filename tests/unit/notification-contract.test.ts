@@ -192,10 +192,10 @@ describe("ordered store transitions", () => {
     const store = new Store(0);
     const listener = vi.fn();
     const writes: number[] = [];
-    store.pushMiddleware((value, next) => {
+    store.addMiddleware((value, next) => {
       writes.push(store.getState());
       next(value);
-    });
+    }, { position: "append" });
     store.subscribe(listener);
 
     store.set(4);

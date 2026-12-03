@@ -7,11 +7,11 @@ it("derived: callback writes an independent store -> ordinary middleware deliver
   const view = derived(input, value => value);
   const other = new Store(0);
   const order: string[] = [];
-  other.pushMiddleware((action, next) => {
+  other.addMiddleware((action, next) => {
     order.push("before");
     next(action);
     order.push("after");
-  });
+  }, { position: "append" });
   const stopOther = other.subscribe(() => order.push("notify"));
   const stopView = view.subscribe(() => other.set(1));
   try {

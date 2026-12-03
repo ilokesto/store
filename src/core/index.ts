@@ -10,6 +10,7 @@ export type {
   SelectorListener,
   EqualityFn,
   Middleware,
+  MiddlewareOptions,
   ReadableStore,
   StoreApi,
   StoreCommit,

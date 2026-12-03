@@ -39,6 +39,10 @@ pnpm add @ilokesto/store
 `trackedDerived(source, read, options?)`는
 `derived(source, read, { ...options, tracking: "shallow" })`로 변경하세요.
 `TrackedDerivedOptions` 타입은 `DerivedOptions`로 변경됩니다.
+`pushMiddleware(fn)`과 `unshiftMiddleware(fn)`는 각각
+`addMiddleware(fn, { position: "append" })`와
+`addMiddleware(fn, { position: "prepend" })`로 변경하세요.
+반환된 함수를 호출하면 이후 쓰기에서 해당 등록을 제거합니다.
 `Store` 생성자와 상태 관리 동작은 유지됩니다. 추가 패키지 설치는 필요하지 않습니다.
 
 ```ts
@@ -110,6 +114,27 @@ unsubscribe();
 `AggregateError`로 모아 던지며 이미 커밋한 상태를 되돌리지 않습니다.
 재진입 쓰기는 즉시 커밋되며 해당 알림의 전달만 현재 알림 전달이 끝날 때까지 대기합니다.
 구독 해제는 즉시 적용됩니다.
+
+미들웨어를 등록할 때 위치를 명시하고, 더 이상 필요하지 않으면 해제하세요.
+
+```ts
+import { Store } from '@ilokesto/store';
+
+const store = new Store(0);
+const remove = store.addMiddleware(
+  (action, next) => next(typeof action === 'number' ? action * 2 : action),
+  { position: 'append' },
+);
+store.set(3);
+store.getState(); // 6
+remove();
+store.set(3);
+store.getState(); // 3
+```
+
+`prepend`는 기존 미들웨어보다 앞에, `append`는 뒤에 추가합니다.
+등록마다 독립적인 해제 함수를 반환하며 반복 호출해도 안전합니다.
+미들웨어를 제거해도 이전 쓰기에서 이미 캡처한 continuation은 변경되지 않습니다.
 
 ## 스토어 조합
 

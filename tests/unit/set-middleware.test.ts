@@ -6,10 +6,10 @@ describe("set middleware actions", () => {
   it("set: numeric replacement -> middleware transforms the original action", () => {
     const store = new Store(0);
     const actions: SetStateAction<number>[] = [];
-    store.pushMiddleware((action, next) => {
+    store.addMiddleware((action, next) => {
       actions.push(action);
       next(typeof action === "number" ? action * 2 : action);
-    });
+    }, { position: "append" });
 
     store.set(3);
 
@@ -21,10 +21,10 @@ describe("set middleware actions", () => {
     const store = new Store({ count: 0 });
     const replacement = { count: 3 };
     const actions: SetStateAction<{ count: number }>[] = [];
-    store.pushMiddleware((action, next) => {
+    store.addMiddleware((action, next) => {
       actions.push(action);
       next(typeof action === "object" ? { count: action.count * 2 } : action);
-    });
+    }, { position: "append" });
 
     store.set(replacement);
 
@@ -38,10 +38,10 @@ describe("set middleware actions", () => {
     const store = new Store(0);
     const listener = vi.fn();
     store.subscribe(listener);
-    store.pushMiddleware((action, next) => {
+    store.addMiddleware((action, next) => {
       if (typeof action === "number" && action < 0) return;
       next(action);
-    });
+    }, { position: "append" });
 
     store.set(-1);
 
@@ -55,10 +55,10 @@ describe("set middleware actions", () => {
     const store = new Store(initial);
     const listener = vi.fn();
     store.subscribe(listener);
-    store.pushMiddleware((action, next) => {
+    store.addMiddleware((action, next) => {
       if (typeof action === "object" && !action.allowed) return;
       next(action);
-    });
+    }, { position: "append" });
 
     store.set({ allowed: false });
 
@@ -72,10 +72,10 @@ describe("set middleware actions", () => {
     const replacement = vi.fn(() => 1);
     const store = new Store<() => number>(initial);
     const actions: SetStateAction<() => number>[] = [];
-    store.pushMiddleware((action, next) => {
+    store.addMiddleware((action, next) => {
       actions.push(action);
       next(action);
-    });
+    }, { position: "append" });
 
     store.set(replacement);
 
@@ -93,7 +93,7 @@ describe("set middleware actions", () => {
     const replacement = vi.fn(() => 1);
     const store = new Store<() => number>(initial);
     const pending: Array<() => void> = [];
-    store.pushMiddleware((action, next) => pending.push(() => next(action)));
+    store.addMiddleware((action, next) => pending.push(() => next(action)), { position: "append" });
     store.set(replacement);
     expect(store.getState()).toBe(initial);
 
@@ -110,10 +110,10 @@ describe("update middleware actions", () => {
     const store = new Store(2);
     const updater = (previous: number) => previous + 1;
     const actions: SetStateAction<number>[] = [];
-    store.pushMiddleware((action, next) => {
+    store.addMiddleware((action, next) => {
       actions.push(action);
       next(typeof action === "function" ? previous => action(previous) * 2 : action);
-    });
+    }, { position: "append" });
 
     store.update(updater);
 
@@ -126,7 +126,7 @@ describe("update middleware actions", () => {
     const store = new Store(0);
     const updater = vi.fn((previous: number) => previous + 3);
     const pending: Array<() => void> = [];
-    store.pushMiddleware((action, next) => pending.push(() => next(action)));
+    store.addMiddleware((action, next) => pending.push(() => next(action)), { position: "append" });
     store.update(updater);
     expect(updater).not.toHaveBeenCalled();
     store.replaceState(10);
@@ -142,7 +142,7 @@ describe("update middleware actions", () => {
     const updater = vi.fn((previous: number) => previous + 1);
     const listener = vi.fn();
     store.subscribe(listener);
-    store.pushMiddleware(() => {});
+    store.addMiddleware(() => {}, { position: "append" });
 
     store.update(updater);
 

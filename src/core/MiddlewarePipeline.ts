@@ -1,16 +1,17 @@
-import type { Dispatch, Middleware, SetStateAction } from "./types.js";
+import type { Dispatch, Middleware, MiddlewareOptions, SetStateAction } from "./types.js";
 
 /**
  * @description Composes middleware in registration order; a saved continuation keeps its original chain.
  * @example
  * const state = new StateContainer(0);
  * const pipeline = new MiddlewarePipeline<number>(action => state.commit(action));
- * pipeline.push((action, next) => next(typeof action === "number" ? action * 2 : action));
+ * const remove = pipeline.add((action, next) => next(typeof action === "number" ? action * 2 : action), { position: "append" });
  * pipeline.dispatch(1);
  * state.getState(); // 2
+ * remove();
  */
 export class MiddlewarePipeline<T> {
-  private readonly middlewares: Middleware<T>[] = [];
+  private readonly middlewares: { readonly middleware: Middleware<T> }[] = [];
   private cachedRunner: Dispatch<SetStateAction<T>> | undefined;
 
   /**
@@ -25,34 +26,42 @@ export class MiddlewarePipeline<T> {
   constructor(private readonly terminal: Dispatch<SetStateAction<T>>) {}
 
   /**
-   * @description Appends an interceptor to the chain used by future dispatches.
-   * @param {Middleware<T>} middleware - Interceptor to run after earlier registrations.
+   * @description Registers an interceptor for future dispatches at the specified end.
+   * Removal affects only this registration; captured continuations keep their chain.
+   * @param {Middleware<T>} middleware - Interceptor to register.
+   * @param {MiddlewareOptions} options - Required insertion position.
+   * @param {"prepend" | "append"} options.position - Before or after existing interceptors.
+   * @returns {() => void} Idempotent remover for this registration.
    * @example
    * const state = new StateContainer(0);
    * const pipeline = new MiddlewarePipeline<number>(action => state.commit(action));
-   * pipeline.push((action, next) => next(typeof action === "number" ? action * 2 : action));
+   * const remove = pipeline.add((action, next) => next(typeof action === "number" ? action * 2 : action), { position: "append" });
    * pipeline.dispatch(3);
    * state.getState(); // 6
-   */
-  push(middleware: Middleware<T>): void {
-    this.middlewares.push(middleware);
-    this.cachedRunner = undefined;
-  }
-
-  /**
-   * @description Prepends an interceptor to the chain used by future dispatches.
-   * @param {Middleware<T>} middleware - Interceptor to run before earlier registrations.
-   * @example
-   * const state = new StateContainer(0);
-   * const pipeline = new MiddlewarePipeline<number>(action => state.commit(action));
-   * pipeline.push((action, next) => next(typeof action === "number" ? action * 2 : action));
-   * pipeline.unshift((action, next) => next(typeof action === "number" ? action + 1 : action));
+   * remove();
    * pipeline.dispatch(3);
-   * state.getState(); // 8
+   * state.getState(); // 3
    */
-  unshift(middleware: Middleware<T>): void {
-    this.middlewares.unshift(middleware);
+  add(middleware: Middleware<T>, options: MiddlewareOptions): () => void {
+    const entry = { middleware };
+    switch (options?.position) {
+      case "append":
+        this.middlewares.push(entry);
+        break;
+      case "prepend":
+        this.middlewares.unshift(entry);
+        break;
+      default:
+        throw new TypeError('Middleware position must be "prepend" or "append"');
+    }
     this.cachedRunner = undefined;
+    return () => {
+      const index = this.middlewares.indexOf(entry);
+      if (index !== -1) {
+        this.middlewares.splice(index, 1);
+        this.cachedRunner = undefined;
+      }
+    };
   }
 
   /**
@@ -66,7 +75,7 @@ export class MiddlewarePipeline<T> {
    */
   dispatch(action: SetStateAction<T>): void {
     this.cachedRunner ??= this.middlewares.reduceRight<Dispatch<SetStateAction<T>>>(
-      (next, middleware) => value => middleware(value, next),
+      (next, { middleware }) => value => middleware(value, next),
       value => this.terminal(value)
     );
     this.cachedRunner(action);
