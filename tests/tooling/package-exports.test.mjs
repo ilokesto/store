@@ -6,7 +6,7 @@ import * as utils from '@ilokesto/store/utils';
 test('package exports: core and utils entry points -> expose disjoint public APIs', () => {
   assert.deepEqual(Object.keys(core).sort(), ['Store', 'batch']);
   assert.deepEqual(Object.keys(utils).sort(), [
-    'createStoreFamily', 'derived', 'memoizeSelector', 'trackedDerived', 'withLifecycle',
+    'createStoreFamily', 'derived', 'memoizeSelector', 'withLifecycle',
   ]);
 });
 
@@ -46,6 +46,36 @@ test('derived: a read-only source or source tuple with a write function -> rejec
     assert.throws(() => utils.derived([store], ([value]) => value, write), TypeError);
   } finally {
     readonly.dispose();
+  }
+});
+
+test('derived: incompatible tracking options -> rejects unsupported combinations', () => {
+  const store = new core.Store({ count: 0 });
+  const read = state => state.count;
+  const write = (state, value) => ({ ...state, count: value });
+  const shallow = { tracking: 'shallow' };
+
+  assert.throws(() => utils.derived([store], ([state]) => read(state), shallow), TypeError);
+  assert.throws(() => utils.derived(store, read, write, shallow), TypeError);
+  assert.throws(() => utils.derived(store, read, { ...shallow, cacheSize: 2 }), TypeError);
+  assert.throws(() => utils.derived(store, read, { tracking: 'deep' }), TypeError);
+});
+
+test('derived: shallow option at the package entry point -> ignores unrelated snapshot changes', () => {
+  const initial = { count: 1, other: 0 };
+  const store = new core.Store(initial);
+  const tracked = utils.derived(store, state => ({ count: state.count }), { tracking: 'shallow' });
+  const identity = utils.derived(store, state => ({ state }), { tracking: 'identity' });
+  const first = tracked.getState();
+
+  store.set({ count: 1, other: 1 });
+
+  try {
+    assert.equal(tracked.getState(), first);
+    assert.equal(identity.getState().state, store.getState());
+  } finally {
+    tracked.dispose();
+    identity.dispose();
   }
 });
 

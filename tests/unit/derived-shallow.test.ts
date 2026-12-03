@@ -3,16 +3,15 @@ import { batch, Store } from "../../src/index";
 import {
   derived,
   memoizeSelector,
-  trackedDerived,
   withLifecycle,
 } from "../../src/utils/index";
 import type { ReadableStore } from "../../src/index";
 
-describe("trackedDerived", () => {
-  it("trackedDerived: related and unrelated writes -> only observed values recompute", () => {
+describe("derived shallow", () => {
+  it("derived shallow: related and unrelated writes -> only observed values recompute", () => {
     const source = new Store({ count: 1, unrelated: 0 });
     const compute = vi.fn((state: Readonly<{ count: number }>) => state.count * 2);
-    const result = trackedDerived(source, compute);
+    const result = derived(source, compute, { tracking: "shallow" });
     const listener = vi.fn();
     expect(compute).not.toHaveBeenCalled();
     const stop = result.subscribeSelector(value => value, listener);
@@ -26,11 +25,11 @@ describe("trackedDerived", () => {
     stop();
   });
 
-  it("trackedDerived: changed branch -> replaces rather than accumulates dependencies", () => {
+  it("derived shallow: changed branch -> replaces rather than accumulates dependencies", () => {
     const source = new Store({ useLeft: true, left: 1, right: 2 });
     const compute = vi.fn((state: Readonly<{ useLeft: boolean; left: number; right: number }>) =>
       state.useLeft ? state.left : state.right);
-    const result = trackedDerived(source, compute);
+    const result = derived(source, compute, { tracking: "shallow" });
     const observed: number[] = [];
     result.subscribe(() => observed.push(result.getState()));
 
@@ -43,10 +42,10 @@ describe("trackedDerived", () => {
     expect(compute).toHaveBeenCalledTimes(3);
   });
 
-  it("trackedDerived: optional missing reads -> insertion and removal refresh the selection", () => {
+  it("derived shallow: optional missing reads -> insertion and removal refresh the selection", () => {
     const source = new Store<{ label?: string; other: number }>({ other: 0 });
     const compute = vi.fn((state: Readonly<{ label?: string }>) => state.label ?? "missing");
-    const result = trackedDerived(source, compute);
+    const result = derived(source, compute, { tracking: "shallow" });
     const observed: string[] = [];
     result.subscribe(() => observed.push(result.getState()));
 
@@ -58,10 +57,10 @@ describe("trackedDerived", () => {
     expect(compute).toHaveBeenCalledTimes(3);
   });
 
-  it("trackedDerived: in and hasOwn -> distinguish missing keys from undefined values", () => {
+  it("derived shallow: in and hasOwn -> distinguish missing keys from undefined values", () => {
     const source = new Store<{ optional?: undefined }>({});
-    const inherited = trackedDerived(source, state => "optional" in state);
-    const own = trackedDerived(source, state => Object.hasOwn(state, "optional"));
+    const inherited = derived(source, state => "optional" in state, { tracking: "shallow" });
+    const own = derived(source, state => Object.hasOwn(state, "optional"), { tracking: "shallow" });
     const values: boolean[][] = [];
     inherited.subscribeSelector(value => value, (next, before) => values.push([next, before]));
     own.subscribeSelector(value => value, (next, before) => values.push([next, before]));
@@ -72,11 +71,11 @@ describe("trackedDerived", () => {
     expect(values).toEqual([[true, false], [true, false], [false, true], [false, true]]);
   });
 
-  it("trackedDerived: Reflect.ownKeys -> observes key order and symbols but not values", () => {
+  it("derived shallow: Reflect.ownKeys -> observes key order and symbols but not values", () => {
     const symbol = Symbol("entry");
     const source = new Store<Record<PropertyKey, number>>({ a: 1, b: 2 });
     const compute = vi.fn((state: Readonly<Record<PropertyKey, number>>) => Reflect.ownKeys(state));
-    const result = trackedDerived(source, compute);
+    const result = derived(source, compute, { tracking: "shallow" });
     result.subscribe(() => undefined);
     const initial = result.getState();
 
@@ -90,16 +89,16 @@ describe("trackedDerived", () => {
     expect(compute).toHaveBeenCalledTimes(3);
   });
 
-  it("trackedDerived: Object.keys and for-in -> refresh on key and enumerability changes", () => {
+  it("derived shallow: Object.keys and for-in -> refresh on key and enumerability changes", () => {
     const source = new Store<Record<string, number>>({ a: 1 });
-    const keys = trackedDerived(source, state => Object.keys(state).join(","));
-    const enumerated = trackedDerived(source, state => {
+    const keys = derived(source, state => Object.keys(state).join(","), { tracking: "shallow" });
+    const enumerated = derived(source, state => {
       const result: string[] = [];
       for (const key in state) {
         result.push(key);
       }
       return result.join(",");
-    });
+    }, { tracking: "shallow" });
     keys.subscribe(() => undefined);
     enumerated.subscribe(() => undefined);
     const hidden = Object.defineProperty({ a: 1, b: 2 }, "a", { enumerable: false });
@@ -113,16 +112,16 @@ describe("trackedDerived", () => {
     expect(enumerated.getState()).toBe("b");
   });
 
-  it("trackedDerived: own descriptors -> observes values and flags without a mutable baseline", () => {
+  it("derived shallow: own descriptors -> observes values and flags without a mutable baseline", () => {
     const source = new Store({ count: 1 });
-    const result = trackedDerived(source, state => {
+    const result = derived(source, state => {
       const descriptor = Object.getOwnPropertyDescriptor(state, "count");
       const selection = [descriptor?.value, descriptor?.writable];
       if (descriptor) {
         descriptor.value = 99;
       }
       return selection;
-    });
+    }, { tracking: "shallow" });
     result.subscribe(() => undefined);
 
     source.set({ count: 2 });
@@ -132,11 +131,11 @@ describe("trackedDerived", () => {
     expect(result.getState()).toEqual([2, false]);
   });
 
-  it("trackedDerived: sparse arrays -> tracks index presence length and visited elements", () => {
+  it("derived shallow: sparse arrays -> tracks index presence length and visited elements", () => {
     const source = new Store<Array<number | undefined>>([1, , 3]);
     const compute = vi.fn((state: readonly (number | undefined)[]) =>
       state.map(value => (value ?? 0) * 2).join(","));
-    const result = trackedDerived(source, compute);
+    const result = derived(source, compute, { tracking: "shallow" });
     const observed: string[] = [];
     result.subscribe(() => observed.push(result.getState()));
 
@@ -148,10 +147,10 @@ describe("trackedDerived", () => {
     expect(compute).toHaveBeenCalledTimes(3);
   });
 
-  it("trackedDerived: array index selection -> unrelated indices do not recompute", () => {
+  it("derived shallow: array index selection -> unrelated indices do not recompute", () => {
     const source = new Store([1, 2]);
     const compute = vi.fn((state: readonly number[]) => state[0]);
-    const result = trackedDerived(source, compute);
+    const result = derived(source, compute, { tracking: "shallow" });
     result.subscribe(() => undefined);
 
     source.set([1, 3, 4]);
@@ -161,7 +160,7 @@ describe("trackedDerived", () => {
     expect(compute).toHaveBeenCalledTimes(2);
   });
 
-  it("trackedDerived: frozen nested objects -> tracks their identity without deep proxies", () => {
+  it("derived shallow: frozen nested objects -> tracks their identity without deep proxies", () => {
     const user: Readonly<{ name: string; age: number }> = Object.freeze({ name: "Ada", age: 30 });
     const source = new Store<Readonly<{ user: typeof user; other: number }>>(
       Object.freeze({ user, other: 0 })
@@ -170,7 +169,7 @@ describe("trackedDerived", () => {
       expect(state.user).toBe(source.getState().user);
       return state.user.name;
     });
-    const result = trackedDerived(source, compute);
+    const result = derived(source, compute, { tracking: "shallow" });
     const listener = vi.fn();
     result.subscribe(listener);
 
@@ -181,12 +180,12 @@ describe("trackedDerived", () => {
     expect(listener).not.toHaveBeenCalled();
   });
 
-  it("trackedDerived: nested exotic values -> preserves receivers and invalidates by identity", () => {
+  it("derived shallow: nested exotic values -> preserves receivers and invalidates by identity", () => {
     const map = new Map([["count", 1]]);
     const source = new Store({ map, date: new Date(0), other: 0 });
     const compute = vi.fn((state: Readonly<{ map: Map<string, number>; date: Date }>) =>
       (state.map.get("count") ?? 0) + state.date.getTime());
-    const result = trackedDerived(source, compute);
+    const result = derived(source, compute, { tracking: "shallow" });
     result.subscribe(() => undefined);
 
     source.update(state => ({ ...state, other: 1 }));
@@ -197,10 +196,10 @@ describe("trackedDerived", () => {
     expect(compute).toHaveBeenCalledTimes(3);
   });
 
-  it("trackedDerived: Date root -> changed internal slots cannot compare falsely equal", () => {
+  it("derived shallow: Date root -> changed internal slots cannot compare falsely equal", () => {
     const source = new Store(new Date(0));
     const compute = vi.fn((date: Readonly<Date>) => date.getTime());
-    const result = trackedDerived(source, compute);
+    const result = derived(source, compute, { tracking: "shallow" });
     result.subscribe(() => undefined);
 
     source.set(new Date(5));
@@ -210,11 +209,11 @@ describe("trackedDerived", () => {
     expect(compute).toHaveBeenCalledTimes(3);
   });
 
-  it("trackedDerived: Map and Set roots -> use whole-snapshot fallback with valid receivers", () => {
+  it("derived shallow: Map and Set roots -> use whole-snapshot fallback with valid receivers", () => {
     const map = new Store(new Map([["count", 1]]));
     const set = new Store(new Set(["first"]));
-    const selectedMap = trackedDerived(map, value => value.get("count"));
-    const selectedSet = trackedDerived(set, value => value.has("second"));
+    const selectedMap = derived(map, value => value.get("count"), { tracking: "shallow" });
+    const selectedSet = derived(set, value => value.has("second"), { tracking: "shallow" });
     selectedMap.subscribe(() => undefined);
     selectedSet.subscribe(() => undefined);
 
@@ -225,14 +224,14 @@ describe("trackedDerived", () => {
     expect(selectedSet.getState()).toBe(true);
   });
 
-  it("trackedDerived: class roots -> preserves private fields instead of proxying instances", () => {
+  it("derived shallow: class roots -> preserves private fields instead of proxying instances", () => {
     class Counter {
       #count: number;
       constructor(count: number) { this.#count = count; }
       get count() { return this.#count; }
     }
     const source = new Store(new Counter(1));
-    const result = trackedDerived(source, state => state.count);
+    const result = derived(source, state => state.count, { tracking: "shallow" });
     result.subscribe(() => undefined);
 
     source.set(new Counter(2));
@@ -240,10 +239,10 @@ describe("trackedDerived", () => {
     expect(result.getState()).toBe(2);
   });
 
-  it("trackedDerived: primitive nullish and object transitions -> selects current input kind", () => {
+  it("derived shallow: primitive nullish and object transitions -> selects current input kind", () => {
     const source = new Store<{ count: number } | number | null>(null);
-    const result = trackedDerived(source, state =>
-      state === null ? -1 : typeof state === "number" ? state : state.count);
+    const result = derived(source, state =>
+      state === null ? -1 : typeof state === "number" ? state : state.count, { tracking: "shallow" });
     const observed: number[] = [];
     result.subscribe(() => observed.push(result.getState()));
 
@@ -254,10 +253,10 @@ describe("trackedDerived", () => {
     expect(observed).toEqual([1, 2, -1]);
   });
 
-  it("trackedDerived: prototype and extensibility observations -> reflect changed object shape", () => {
+  it("derived shallow: prototype and extensibility observations -> reflect changed object shape", () => {
     const source = new Store<object>({});
-    const result = trackedDerived(source, state =>
-      `${Object.getPrototypeOf(state) === null}:${Object.isExtensible(state)}`);
+    const result = derived(source, state =>
+      `${Object.getPrototypeOf(state) === null}:${Object.isExtensible(state)}`, { tracking: "shallow" });
     const observed: string[] = [];
     result.subscribe(() => observed.push(result.getState()));
 
@@ -267,14 +266,14 @@ describe("trackedDerived", () => {
     expect(observed).toEqual(["true:true", "true:false"]);
   });
 
-  it("trackedDerived: getters -> reads with the original receiver and compares their results", () => {
+  it("derived shallow: getters -> reads with the original receiver and compares their results", () => {
     const make = (count: number) => ({
       count,
       get doubled() { return this.count * 2; },
     });
     const source = new Store(make(1));
     const compute = vi.fn((state: Readonly<ReturnType<typeof make>>) => state.doubled);
-    const result = trackedDerived(source, compute);
+    const result = derived(source, compute, { tracking: "shallow" });
     result.subscribe(() => undefined);
 
     source.set(make(1));
@@ -284,11 +283,11 @@ describe("trackedDerived", () => {
     expect(compute).toHaveBeenCalledTimes(2);
   });
 
-  it("trackedDerived: direct root or nested result -> publishes raw references not proxies", () => {
+  it("derived shallow: direct root or nested result -> publishes raw references not proxies", () => {
     const first = { user: { name: "Ada" } };
     const source = new Store(first);
-    const whole = trackedDerived(source, state => state);
-    const nested = trackedDerived(source, state => state.user);
+    const whole = derived(source, state => state, { tracking: "shallow" });
+    const nested = derived(source, state => state.user, { tracking: "shallow" });
     whole.subscribe(() => undefined);
     nested.subscribe(() => undefined);
     expect(whole.getState()).toBe(first);
@@ -301,15 +300,15 @@ describe("trackedDerived", () => {
     expect(nested.getState()).toBe(next.user);
   });
 
-  it("trackedDerived: escaped input and root mutation -> fail instead of changing dependencies", () => {
+  it("derived shallow: escaped input and root mutation -> fail instead of changing dependencies", () => {
     const source = new Store({ count: 1 });
     let escaped: Readonly<{ count: number }> | undefined;
-    const result = trackedDerived(source, state => {
+    const result = derived(source, state => {
       escaped = state;
       return state.count;
-    });
+    }, { tracking: "shallow" });
     result.getState();
-    const mutating = trackedDerived(source, state => Reflect.set(state, "count", 2));
+    const mutating = derived(source, state => Reflect.set(state, "count", 2), { tracking: "shallow" });
 
     expect(() => escaped?.count).toThrow(TypeError);
     expect(() => mutating.getState()).toThrow(TypeError);
@@ -317,14 +316,14 @@ describe("trackedDerived", () => {
     expect(source.getState()).toEqual({ count: 1 });
   });
 
-  it("trackedDerived: reconnecting a structural source -> refreshes values and owns one connection", () => {
+  it("derived shallow: reconnecting a structural source -> refreshes values and owns one connection", () => {
     const source = new Store({ count: 1, other: 0 });
     const start = vi.fn();
     const cleanup = vi.fn();
     const input: ReadableStore<{ count: number; other: number }> =
       withLifecycle(source, () => { start(); return cleanup; });
     const compute = vi.fn((state: Readonly<{ count: number }>) => state.count);
-    const result = trackedDerived(input, compute);
+    const result = derived(input, compute, { tracking: "shallow" });
     const listener = vi.fn();
     const stop = result.subscribe(listener);
     const second = result.subscribe(listener);
@@ -344,10 +343,10 @@ describe("trackedDerived", () => {
     expect(compute).toHaveBeenCalledTimes(3);
   });
 
-  it("trackedDerived: initial snapshot reads -> remain separate from current cached outputs", () => {
+  it("derived shallow: initial snapshot reads -> remain separate from current cached outputs", () => {
     const source = new Store({ count: 1 });
     source.set({ count: 2 });
-    const result = trackedDerived(source, state => state.count * 2);
+    const result = derived(source, state => state.count * 2, { tracking: "shallow" });
     expect(result.getState()).toBe(4);
     expect(result.getInitialState()).toBe(2);
 
@@ -357,10 +356,10 @@ describe("trackedDerived", () => {
     expect(result.getInitialState()).toBe(2);
   });
 
-  it("trackedDerived: batches and downstream derived graphs -> settle once at current values", () => {
+  it("derived shallow: batches and downstream derived graphs -> settle once at current values", () => {
     const source = new Store({ count: 1, other: 0 });
     const compute = vi.fn((state: Readonly<{ count: number }>) => state.count * 2);
-    const tracked = trackedDerived(source, compute);
+    const tracked = derived(source, compute, { tracking: "shallow" });
     const total = derived([source, tracked], ([state, doubled]) => state.count + doubled);
     const observed: number[] = [];
     total.subscribe(() => observed.push(total.getState()));
@@ -374,11 +373,12 @@ describe("trackedDerived", () => {
     expect(compute).toHaveBeenCalledTimes(2);
   });
 
-  it("trackedDerived: equal outputs -> advances tracked dependencies but retains output identity", () => {
+  it("derived shallow: equal outputs -> advances tracked dependencies but retains output identity", () => {
     const source = new Store({ useLeft: true, left: 1, right: 3 });
     const compute = vi.fn((state: Readonly<{ useLeft: boolean; left: number; right: number }>) =>
       ({ parity: (state.useLeft ? state.left : state.right) % 2 }));
-    const result = trackedDerived(source, compute, {
+    const result = derived(source, compute, {
+      tracking: "shallow",
       equalityFn: (previous, next) => previous.parity === next.parity,
     });
     const initial = result.getState();
@@ -396,13 +396,13 @@ describe("trackedDerived", () => {
     expect(listener).toHaveBeenCalledTimes(1);
   });
 
-  it("trackedDerived: failed computation -> retains delivered baseline and retries failed input", () => {
+  it("derived shallow: failed computation -> retains delivered baseline and retries failed input", () => {
     const source = new Store({ count: 0 });
     const compute = vi.fn((state: Readonly<{ count: number }>) => {
       if (state.count === 1) { throw new Error("compute"); }
       return state.count;
     });
-    const result = trackedDerived(source, compute);
+    const result = derived(source, compute, { tracking: "shallow" });
     const listener = vi.fn();
     result.subscribeSelector(value => value, listener);
 
@@ -414,11 +414,11 @@ describe("trackedDerived", () => {
     expect(compute).toHaveBeenCalledTimes(4);
   });
 
-  it("trackedDerived: disposal during a batch -> cancels work and terminates the readable", () => {
+  it("derived shallow: disposal during a batch -> cancels work and terminates the readable", () => {
     const source = new Store({ count: 0 });
     const cleanup = vi.fn();
     const input = withLifecycle(source, () => cleanup);
-    const result = trackedDerived(input, state => state.count);
+    const result = derived(input, state => state.count, { tracking: "shallow" });
     const listener = vi.fn();
     const stop = result.subscribe(listener);
 
@@ -436,11 +436,11 @@ describe("trackedDerived", () => {
     expect(() => { stop(); result.dispose(); }).not.toThrow();
   });
 
-  it("trackedDerived: 100 unrelated writes -> fewer calculations than root identity memoization", () => {
+  it("derived shallow: 100 unrelated writes -> fewer calculations than root identity memoization", () => {
     const source = new Store({ count: 1, other: 0 });
     const trackedCompute = vi.fn((state: Readonly<{ count: number }>) => state.count * 2);
     const memoCompute = vi.fn((state: Readonly<{ count: number }>) => state.count * 2);
-    const tracked = trackedDerived(source, trackedCompute);
+    const tracked = derived(source, trackedCompute, { tracking: "shallow" });
     const memoized = derived(source, memoizeSelector(memoCompute));
     const trackedDelivery = vi.fn();
     const memoDelivery = vi.fn();
@@ -458,10 +458,10 @@ describe("trackedDerived", () => {
     expect(memoDelivery).toHaveBeenCalledTimes(1);
   });
 
-  it("trackedDerived: allocated object outputs -> avoids unrelated render invalidations", () => {
+  it("derived shallow: allocated object outputs -> avoids unrelated render invalidations", () => {
     const source = new Store({ count: 1, other: 0 });
     const compute = (state: Readonly<{ count: number }>) => ({ doubled: state.count * 2 });
-    const tracked = trackedDerived(source, compute);
+    const tracked = derived(source, compute, { tracking: "shallow" });
     const memoized = derived(source, memoizeSelector(compute));
     const trackedDelivery = vi.fn();
     const memoDelivery = vi.fn();

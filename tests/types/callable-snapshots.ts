@@ -4,7 +4,6 @@ import { Store } from "../../src/index";
 import {
     derived,
     memoizeSelector,
-    trackedDerived,
     withLifecycle,
 } from "../../src/utils/index";
 
@@ -32,7 +31,7 @@ expectTypeOf(derived([store, new Store(1)], ([fn, value]) => fn(value)).getState
 const identity = derived(store, fn => fn);
 expectTypeOf(identity.getState()(1)).toEqualTypeOf<string>();
 expectTypeOf(identity.getInitialState()(1)).toEqualTypeOf<string>();
-expectTypeOf(trackedDerived(store, fn => fn(1)).getState()).toEqualTypeOf<string>();
+expectTypeOf(derived(store, fn => fn(1), { tracking: "shallow" }).getState()).toEqualTypeOf<string>();
 
 const live = withLifecycle(store, () => undefined);
 expectTypeOf(live.getState()(1)).toEqualTypeOf<string>();

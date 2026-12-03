@@ -36,6 +36,9 @@ whereas a function passed to `update()` computes the next state.
 Replace `focus(source, read)` with `derived(source, read)` and
 `focus(source, read, write, options?)` with `derived(source, read, write, options?)`.
 The `WritableFocus` type becomes `WritableDerivedStore`.
+Replace `trackedDerived(source, read, options?)` with
+`derived(source, read, { ...options, tracking: "shallow" })`;
+`TrackedDerivedOptions` is replaced by `DerivedOptions`.
 The `Store` constructor and state management behavior are unchanged.
 No additional package is needed.
 
@@ -115,12 +118,31 @@ for the current delivery to finish. Unsubscribing takes effect immediately.
 | --- | --- | --- |
 | `batch` | `@ilokesto/store` | Coalesce ordinary notifications during synchronous writes; commit observers still receive each commit. |
 | `derived` | `@ilokesto/store/utils` | Compute a lazy readable from one or more stores, optionally with immutable write-back to a single writable source. |
-| `trackedDerived` | `@ilokesto/store/utils` | Track shallow root-property reads; nested values are compared by identity. |
 | `memoizeSelector` | `@ilokesto/store/utils` | Cache selector results with a bounded input cache. |
 | `withLifecycle` | `@ilokesto/store/utils` | Acquire resources on the first subscription and release them after the last. |
 | `createStoreFamily` | `@ilokesto/store/utils` | Cache stores by key with explicit removal and disposal. |
 
 Dispose owned views and store families when they are no longer needed.
+`derived` defaults to `tracking: "identity"` with optional `cacheSize`.
+Use `tracking: "shallow"` on a single read-only view to observe root-property
+reads on plain objects or arrays; nested values are compared by reference.
+Shallow tracking uses a temporary proxy: do not compare the input root by
+identity or let the proxy escape the computation. Non-plain roots retain
+identity behavior. Shallow tracking cannot be combined with `cacheSize`,
+source tuples, or a write-back function.
+
+```ts
+import { Store } from '@ilokesto/store';
+import { derived } from '@ilokesto/store/utils';
+
+const store = new Store({ count: 1, label: 'items' });
+const count = derived(store, state => ({ count: state.count }), { tracking: 'shallow' });
+const first = count.getState();
+store.update(state => ({ ...state, label: 'products' }));
+count.getState() === first; // true
+count.dispose();
+```
+
 `Store.subscribeCommit` observes individual commits, and `Store.replaceState`
 replaces a value without middleware.
 

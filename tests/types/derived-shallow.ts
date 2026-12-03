@@ -1,17 +1,17 @@
 import { expectTypeOf } from "vitest";
 import { Store } from "../../src/index";
 import type { ReadableStore } from "../../src/index";
-import { derived, memoizeSelector, trackedDerived } from "../../src/utils/index";
+import { derived, memoizeSelector } from "../../src/utils/index";
 import type {
   DisposableReadableStore,
-  TrackedDerivedOptions,
+  DerivedOptions,
 } from "../../src/utils/index";
 
 const source = new Store({ count: 1, label: "item" });
-const tracked = trackedDerived(source, state => {
+const tracked = derived(source, state => {
   expectTypeOf(state).toEqualTypeOf<Readonly<{ count: number; label: string }>>();
   return state.count * 2;
-});
+}, { tracking: "shallow" });
 expectTypeOf(tracked).toEqualTypeOf<DisposableReadableStore<number>>();
 const structural: ReadableStore<number> = tracked;
 expectTypeOf(structural.getState()).toEqualTypeOf<number>();
@@ -26,27 +26,44 @@ tracked.subscribeSelector(
   }
 );
 
-const compared = trackedDerived(source, state => ({ count: state.count }), {
+const compared = derived(source, state => ({ count: state.count }), {
+  tracking: "shallow",
   equalityFn(previous, next) {
     expectTypeOf(previous).toEqualTypeOf<{ count: number }>();
     expectTypeOf(next).toEqualTypeOf<{ count: number }>();
     return previous.count === next.count;
   },
-} satisfies TrackedDerivedOptions<{ count: number }>);
+} satisfies DerivedOptions<{ count: number }>);
 expectTypeOf(compared.getState()).toEqualTypeOf<Readonly<{ count: number }>>();
 
 const optional = new Store<{ name?: string } | null>(null);
-expectTypeOf(trackedDerived(optional, state => state?.name).getState())
+expectTypeOf(derived(optional, state => state?.name, { tracking: "shallow" }).getState())
   .toEqualTypeOf<string | undefined>();
 const list = new Store<readonly number[]>([1, 2]);
-expectTypeOf(trackedDerived(list, state => {
+expectTypeOf(derived(list, state => {
   expectTypeOf(state).toEqualTypeOf<readonly number[]>();
   return state.map(value => value * 2);
-}).getState()).toEqualTypeOf<readonly number[]>();
+}, { tracking: "shallow" }).getState()).toEqualTypeOf<readonly number[]>();
 
 const date = new Store(new Date(0));
-expectTypeOf(trackedDerived(date, state => state.getTime()).getState())
+expectTypeOf(derived(date, state => state.getTime(), { tracking: "shallow" }).getState())
   .toEqualTypeOf<number>();
-expectTypeOf(trackedDerived(source, state => state).getState())
+expectTypeOf(derived(source, state => state, { tracking: "shallow" }).getState())
   .toEqualTypeOf<Readonly<{ count: number; label: string }>>();
 expectTypeOf<"setState" extends keyof typeof tracked ? true : false>().toEqualTypeOf<false>();
+
+type ShallowWithCache = { tracking: "shallow"; cacheSize: number };
+expectTypeOf<ShallowWithCache extends DerivedOptions<number> ? true : false>().toEqualTypeOf<false>();
+type ShallowTuple = (
+  sources: readonly [Store<number>],
+  read: (states: readonly [number]) => number,
+  options: { tracking: "shallow" }
+) => DisposableReadableStore<number>;
+expectTypeOf<typeof derived extends ShallowTuple ? true : false>().toEqualTypeOf<false>();
+type ShallowWrite = (
+  source: Store<number>,
+  read: (state: number) => number,
+  write: (state: number, value: number) => number,
+  options: { tracking: "shallow" }
+) => import("../../src/utils/index").WritableDerivedStore<number>;
+expectTypeOf<typeof derived extends ShallowWrite ? true : false>().toEqualTypeOf<false>();

@@ -1,17 +1,27 @@
 import { memoizeSelector } from "../selector/index.js";
 import type { MemoizedSelector } from "../selector/index.js";
 import type { EqualityFn, ReadableStore, Snapshot } from "../../core/index.js";
+import { TrackedComputation } from "./TrackedComputation.js";
 
 // Readonly<unknown> does not retain nullish snapshots in a mapped-type bound.
 export type DerivedSource = ReadableStore<NonNullable<unknown> | null | undefined>;
 
-/** Equality and bounded input memoization for one derived instance. */
-export interface DerivedOptions<Selection> {
+/** Equality and bounded input memoization using snapshot identity. */
+export interface IdentityDerivedOptions<Selection> {
+  /** Defaults to whole-snapshot identity. */
+  readonly tracking?: "identity";
   /** Output equality; equal results retain the previous output reference. */
   readonly equalityFn?: EqualityFn<Selection>;
   /** Positive integer LRU input-tuple limit; defaults to one. */
   readonly cacheSize?: number;
 }
+
+/** Equality and shallow observation for a single readable source. */
+export type DerivedOptions<Selection> = IdentityDerivedOptions<Selection> | {
+  readonly tracking: "shallow";
+  readonly equalityFn?: EqualityFn<Selection>;
+  readonly cacheSize?: never;
+};
 
 /**
  * @description Owns the current and initial selections of one derived view.
@@ -26,6 +36,8 @@ export interface DerivedOptions<Selection> {
 export class DerivedState<Selection> {
   private readonly memoized: MemoizedSelector<readonly unknown[], Selection>;
   private readonly equals: EqualityFn<Selection>;
+  private readonly tracked?: TrackedComputation<unknown, Selection>;
+  private readonly evaluate: (states: readonly unknown[]) => Selection;
   private current: { value: Selection } | undefined;
   private initial: { value: Selection } | undefined;
 
@@ -34,6 +46,7 @@ export class DerivedState<Selection> {
    * @param {readonly DerivedSource[]} inputs - Sources in computation order, including duplicates.
    * @param {(states: readonly unknown[]) => Selection} evaluate - Computes a selection from ordered snapshots.
    * @param {DerivedOptions<Selection>} options - Cache and output comparison policies.
+   * @param {"identity" | "shallow"} [options.tracking] - Snapshot identity or single-root shallow observation.
    * @param {EqualityFn<Selection>} [options.equalityFn] - Comparison that retains equal output references.
    * @param {number} [options.cacheSize] - Maximum number of recent input tuples.
    * @example
@@ -44,10 +57,17 @@ export class DerivedState<Selection> {
    */
   constructor(
     private readonly inputs: readonly DerivedSource[],
-    private readonly evaluate: (states: readonly unknown[]) => Selection,
+    evaluate: (states: readonly unknown[]) => Selection,
     options: DerivedOptions<Selection>
   ) {
-    this.memoized = memoizeSelector(evaluate, {
+    if (options.tracking === "shallow") {
+      const tracked = new TrackedComputation<unknown, Selection>(state => evaluate([state]));
+      this.tracked = tracked;
+      this.evaluate = states => tracked.evaluate(states[0]);
+    } else {
+      this.evaluate = evaluate;
+    }
+    this.memoized = memoizeSelector(this.evaluate, {
       maxSize: options.cacheSize,
       equalityFn: (previous, next) =>
         previous.length === next.length &&
@@ -101,6 +121,7 @@ export class DerivedState<Selection> {
    */
   clear(): void {
     this.memoized.clear();
+    this.tracked?.clear();
     this.current = undefined;
     this.initial = undefined;
   }
