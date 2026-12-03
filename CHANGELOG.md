@@ -1,5 +1,11 @@
 # @ilokesto/store
 
+## 3.1.0
+
+### Minor Changes
+
+- 88601cc: Expose `Store.batch()` as the preferred synchronous batching API while preserving existing callers.
+
 ## 3.0.0
 
 ### Major Changes
