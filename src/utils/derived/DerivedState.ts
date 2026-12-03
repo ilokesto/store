@@ -1,6 +1,6 @@
 import type { EqualityFn, Snapshot } from "../../shared/index.js";
-import type { DerivedSource, DerivedOptions, MemoizedSelector } from "./types.js";
-import { memoizeSelector } from "./memoizeSelector.js";
+import type { DerivedSource, DerivedOptions } from "./types.js";
+import { SelectorCache } from "./SelectorCache.js";
 import { TrackedComputation } from "./TrackedComputation.js";
 
 /**
@@ -14,7 +14,7 @@ import { TrackedComputation } from "./TrackedComputation.js";
  * state.clear();
  */
 export class DerivedState<Selection> {
-  private readonly memoized: MemoizedSelector<readonly unknown[], Selection>;
+  private readonly cache: SelectorCache<readonly unknown[], Selection>;
   private readonly equals: EqualityFn<Selection>;
   private readonly tracked?: TrackedComputation<unknown, Selection>;
   private readonly evaluate: (states: readonly unknown[]) => Selection;
@@ -47,7 +47,7 @@ export class DerivedState<Selection> {
     } else {
       this.evaluate = evaluate;
     }
-    this.memoized = memoizeSelector(this.evaluate, {
+    this.cache = new SelectorCache(this.evaluate, {
       maxSize: options.cacheSize,
       equalityFn: (previous, next) =>
         previous.length === next.length &&
@@ -66,7 +66,7 @@ export class DerivedState<Selection> {
    * state.clear();
    */
   getState(): Snapshot<Selection> {
-    const next = this.memoized(this.inputs.map(input => input.getState()));
+    const next = this.cache.evaluate(this.inputs.map(input => input.getState()));
     const equals = this.equals;
     if (this.current === undefined || !equals(this.current.value, next)) {
       this.current = { value: next };
@@ -100,7 +100,7 @@ export class DerivedState<Selection> {
    * state.clear();
    */
   clear(): void {
-    this.memoized.clear();
+    this.cache.clear();
     this.tracked?.clear();
     this.current = undefined;
     this.initial = undefined;

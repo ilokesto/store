@@ -1,4 +1,4 @@
-import type { EqualityFn, Listener, ReadableStore, Selector, Snapshot, Unsubscribe, WritableStore } from "../../shared/index.js";
+import type { EqualityFn, Listener, ReadableStore, Snapshot, Unsubscribe, WritableStore } from "../../shared/index.js";
 
 // Readonly<unknown> does not retain nullish snapshots in a mapped-type bound.
 export type DerivedSource<State = NonNullable<unknown> | null | undefined> = ReadableStore<State> & {
@@ -40,12 +40,4 @@ export interface MemoizeSelectorOptions<T> {
   readonly maxSize?: number;
   /** Input equality, not output equality; defaults to Object.is. */
   readonly equalityFn?: EqualityFn<Snapshot<T>>;
-}
-
-/** A selector with an independently owned cache and explicit release operation. */
-export interface MemoizedSelector<T, Selection> extends Selector<T, Selection> {
-  /** Number of retained input/result pairs. */
-  readonly size: number;
-  /** Releases all cached input/result references. */
-  clear(): void;
 }

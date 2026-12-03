@@ -2,7 +2,7 @@ import { expectTypeOf } from "vitest";
 import { batch, Store } from "../../src/index";
 import type { ReadableStore, SubscribableStore } from "../../src/index";
 import { derived, withLifecycle } from "../../src/utils/index";
-import { memoizeSelector } from "../../src/utils/derived/memoizeSelector";
+import { SelectorCache } from "../../src/utils/derived/SelectorCache";
 import type { DisposableStore } from "../../src/utils/index";
 
 const count = new Store(1);
@@ -46,11 +46,11 @@ const compare = derived(label, item => ({ length: item.label.length }), {
 });
 expectTypeOf(compare.getState()).toEqualTypeOf<Readonly<{ length: number }>>();
 
-const select = memoizeSelector((item: Readonly<{ id: number }>) => String(item.id), {
+const select = new SelectorCache((item: Readonly<{ id: number }>) => String(item.id), {
   equalityFn: (previous, next) => previous.id === next.id,
   maxSize: 2,
 });
-expectTypeOf(select({ id: 1 })).toEqualTypeOf<string>();
+expectTypeOf(select.evaluate({ id: 1 })).toEqualTypeOf<string>();
 expectTypeOf(select.size).toEqualTypeOf<number>();
 
 const live = withLifecycle(count, ({ onCleanup }) => {
