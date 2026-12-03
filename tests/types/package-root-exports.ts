@@ -6,39 +6,40 @@ expectTypeOf<keyof typeof import("@ilokesto/store/utils")>()
 expectTypeOf<"setState" extends keyof import("@ilokesto/store").Store<number> ? true : false>().toEqualTypeOf<false>();
 expectTypeOf<"setState" extends keyof import("@ilokesto/store").WritableStore<number> ? true : false>().toEqualTypeOf<false>();
 
-export { Store, batch } from "@ilokesto/store";
+export { batch, Store } from "@ilokesto/store";
 export {
-  derived,
-  createStoreFamily,
-  withLifecycle,
+    createStoreFamily,
+    derived,
+    withLifecycle
 } from "@ilokesto/store/utils";
 
 export type {
-  Listener,
-  Unsubscribe,
-  Dispatch,
-  SetStateAction,
-  SetOptions,
-  Snapshot,
-  Selector,
-  SelectorListener,
-  EqualityFn,
-  Middleware,
-  MiddlewareOptions,
-  ReadableStore,
-  SubscribableStore,
-  WritableStore,
-  StoreCommit,
+    Dispatch,
+    EqualityFn,
+    Listener,
+    Middleware,
+    MiddlewareOptions,
+    ReadableStore,
+    Selector,
+    SelectorListener,
+    SetOptions,
+    SetStateAction,
+    Snapshot,
+    StoreCommit,
+    SubscribableStore,
+    SubscribeOptions,
+    Unsubscribe,
+    WritableStore
 } from "@ilokesto/store";
 
 export type {
-  DerivedOptions,
-  SourceValues,
-  StoreFamily,
-  StoreFamilyOptions,
-  DisposableStore,
-  LifecycleScope,
-  LifecycleStart,
+    DerivedOptions,
+    DisposableStore,
+    LifecycleScope,
+    LifecycleStart,
+    SourceValues,
+    StoreFamily,
+    StoreFamilyOptions
 } from "@ilokesto/store/utils";
 
 type MiddlewareRegistration = import("@ilokesto/store").Store<number>["addMiddleware"];
@@ -58,7 +59,8 @@ type Subscribable = import("@ilokesto/store").SubscribableStore<number>;
 type Disposable = import("@ilokesto/store/utils").DisposableStore;
 expectTypeOf<keyof Readable>().toEqualTypeOf<"getState" | "getInitialState">();
 expectTypeOf<keyof Writable>().toEqualTypeOf<"set" | "update">();
-expectTypeOf<keyof Subscribable>().toEqualTypeOf<"subscribe" | "subscribeSelector">();
+expectTypeOf<keyof Subscribable>().toEqualTypeOf<"subscribe">();
+expectTypeOf<"subscribeSelector" extends keyof import("@ilokesto/store").Store<number> ? true : false>().toEqualTypeOf<false>();
 expectTypeOf<keyof Disposable>().toEqualTypeOf<"dispose">();
 type SetOptions = import("@ilokesto/store").SetOptions;
 expectTypeOf<Parameters<import("@ilokesto/store").Store<number>["set"]>>()
@@ -77,7 +79,7 @@ expectTypeOf<Writable>().not.toExtend<Readable | Subscribable | Disposable>();
 
 const readableOnly: Readable = { getState: () => 1, getInitialState: () => 0 };
 const writableOnly: Writable = { set: () => undefined, update: () => undefined };
-const subscribableOnly: Subscribable = { subscribe: () => () => undefined, subscribeSelector: () => () => undefined };
+const subscribableOnly: Subscribable = { subscribe: () => () => undefined };
 const disposableOnly: Disposable = { dispose: () => undefined };
 expectTypeOf(readableOnly).toEqualTypeOf<Readable>();
 expectTypeOf(writableOnly).toEqualTypeOf<Writable>();

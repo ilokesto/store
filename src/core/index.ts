@@ -1,19 +1,21 @@
-export { Store } from "./Store.js";
 export { batch } from "./scheduling/index.js";
+export { Store } from "./Store.js";
 export type {
-  Listener,
-  Unsubscribe,
-  Dispatch,
-  SetStateAction,
-  SetOptions,
-  Snapshot,
-  Selector,
-  SelectorListener,
-  EqualityFn,
-  Middleware,
-  MiddlewareOptions,
-  ReadableStore,
-  SubscribableStore,
-  WritableStore,
-  StoreCommit,
+    Dispatch,
+    EqualityFn,
+    Listener,
+    Middleware,
+    MiddlewareOptions,
+    ReadableStore,
+    Selector,
+    SelectorListener,
+    SetOptions,
+    SetStateAction,
+    Snapshot,
+    StoreCommit,
+    SubscribableStore,
+    SubscribeArguments,
+    SubscribeOptions,
+    Unsubscribe,
+    WritableStore
 } from "./types.js";

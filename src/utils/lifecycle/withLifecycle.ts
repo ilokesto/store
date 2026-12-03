@@ -1,4 +1,4 @@
-import type { ReadableStore, SubscribableStore } from "../../core/index.js";
+import type { ReadableStore, SubscribableStore, SubscribeArguments } from "../../core/index.js";
 import { LifecycleController } from "./LifecycleController.js";
 import type { LifecycleStart } from "./LifecycleController.js";
 
@@ -17,14 +17,12 @@ export interface DisposableStore {
  * @param {ReadableStore<T> & SubscribableStore<T>} source - Source of immutable snapshots and subscription ownership.
  * @param {() => Snapshot<T>} source.getState - Reads the latest committed snapshot.
  * @param {() => Snapshot<T>} source.getInitialState - Reads the original snapshot.
- * @param {(listener: Listener) => Unsubscribe} source.subscribe - Registers an invalidation callback and returns its disposer.
- * @param {SubscribableStore<T>["subscribeSelector"]} source.subscribeSelector - Subscribes to selected snapshots with optional equality.
+ * @param {SubscribableStore<T>["subscribe"]} source.subscribe - Registers an invalidation or selector subscription and returns its disposer.
  * @param {LifecycleStart} start - Starts on first subscription; registers cleanup using its scope or return value.
  * @returns {ReadableStore<T> & SubscribableStore<T> & DisposableStore} An independently disposable view with the following operations.
  * - getState `() => Snapshot<T>` - Reads the current selection.
  * - getInitialState `() => Snapshot<T>` - Reads the initial selection.
- * - subscribe `(listener: Listener) => Unsubscribe` - Subscribes without an immediate callback.
- * - subscribeSelector `SubscribableStore<T>["subscribeSelector"]` - Subscribes to a selected value with equality filtering.
+ * - subscribe `SubscribableStore<T>["subscribe"]` - Subscribes to invalidations or selected values without an immediate listener callback.
  * - dispose `() => void` - Permanently releases owned subscriptions; does not dispose sources.
  * @example
  * import { Store } from "@ilokesto/store";
@@ -60,9 +58,10 @@ export function withLifecycle<T>(
       controller.assertActive();
       return source.getInitialState();
     },
-    subscribe: listener => controller.subscribe(() => source.subscribe(listener)),
-    subscribeSelector: (selector, listener, equalityFn) =>
-      controller.subscribe(() => source.subscribeSelector(selector, listener, equalityFn)),
+    subscribe<Selection>(...args: SubscribeArguments<T, Selection>) {
+      return controller.subscribe(() =>
+        args.length === 1 ? source.subscribe(args[0]) : source.subscribe(...args));
+    },
     dispose() { controller.dispose(); },
   };
 }

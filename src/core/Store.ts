@@ -3,20 +3,21 @@ import { NotificationDispatcher } from "./NotificationDispatcher.js";
 import { StateContainer } from "./StateContainer.js";
 import { SubscriptionRegistry } from "./SubscriptionRegistry.js";
 import type {
-  EqualityFn,
-  Listener,
-  Middleware,
-  MiddlewareOptions,
-  ReadableStore,
-  Selector,
-  SelectorListener,
-  SetStateAction,
-  SetOptions,
-  Snapshot,
-  StoreCommit,
-  SubscribableStore,
-  Unsubscribe,
-  WritableStore,
+    Listener,
+    Middleware,
+    MiddlewareOptions,
+    ReadableStore,
+    Selector,
+    SelectorListener,
+    SetOptions,
+    SetStateAction,
+    Snapshot,
+    StoreCommit,
+    SubscribableStore,
+    SubscribeArguments,
+    SubscribeOptions,
+    Unsubscribe,
+    WritableStore,
 } from "./types.js";
 
 /**
@@ -30,7 +31,7 @@ import type {
  * @example
  * const store = new Store({ count: 0 });
  * const changes: number[] = [];
- * const unsubscribe = store.subscribeSelector(
+ * const unsubscribe = store.subscribe(
  *   state => state.count,
  *   next => changes.push(next),
  * );
@@ -181,10 +182,16 @@ export class Store<T> implements ReadableStore<T>, WritableStore<T>, Subscribabl
   }
 
   /**
-   * @description Registers an argument-free callback without immediately invoking it.
+   * @description Registers an invalidation callback or a selector subscription.
    * Duplicate callbacks own independent disposers; removal takes effect
    * immediately, even if the callback has a queued notification.
-   * @param {Listener} listener - Invalidation callback; read current state separately.
+   * Selectors read captured commit values, whereas getState reads the latest state.
+   * Selector/equality failure preserves the previous baseline; listener failure
+   * occurs after the baseline advances. Listeners are not called on registration.
+   * @param {Listener | SelectorListener<Selection>} listener - Invalidation callback or listener for changed selections.
+   * @param {Selector<T, Selection>} selector - Pure computation over captured state in the selector overload.
+   * @param {SubscribeOptions<Selection>} [options] - Optional selector comparison settings.
+   * @param {EqualityFn<Selection>} [options.equalityFn] - Equal selections skip delivery; defaults to Object.is.
    * @returns {Unsubscribe} Idempotent disposer that suppresses pending delivery.
    * @example
    * const store = new Store(0);
@@ -193,37 +200,30 @@ export class Store<T> implements ReadableStore<T>, WritableStore<T>, Subscribabl
    * store.set(1);
    * // observed: [1]
    * unsubscribe();
-   */
-  subscribe(listener: Listener): () => void {
-    return this.subscriptions.subscribe(listener);
-  }
-
-  /**
-   * @description Subscribes to selected committed values, using `Object.is` by default.
-   * Selectors read captured commit values, whereas `getState()` reads the latest
-   * state. A selector/equality failure preserves the previous baseline; a
-   * listener failure occurs after the baseline advances.
-   * @param {Selector<T, Selection>} selector - Pure selector of captured committed state.
-   * @param {SelectorListener<Selection>} listener - Receives next selection and previous delivered baseline.
-   * @param {EqualityFn<Selection>} [equalityFn] - Comparison that skips equal selections; defaults to Object.is.
-   * @returns {Unsubscribe} Idempotent disposer for this selected subscription.
-   * @example
-   * const store = new Store({ count: 0 });
+   *
+   * const counter = new Store({ count: 0 });
    * const changes: Array<[number, number]> = [];
-   * const unsubscribe = store.subscribeSelector(
+   * const stop = counter.subscribe(
    *   state => state.count,
    *   (next, previous) => changes.push([previous, next]),
+   *   { equalityFn: Object.is },
    * );
-   * store.set({ count: 1 });
+   * counter.set({ count: 1 });
    * // changes: [[0, 1]]
-   * unsubscribe();
+   * stop();
    */
-  subscribeSelector<Selection>(
+  subscribe(listener: Listener): Unsubscribe;
+  subscribe<Selection>(
     selector: Selector<T, Selection>,
     listener: SelectorListener<Selection>,
-    equalityFn: EqualityFn<Selection> = Object.is
-  ): () => void {
-    return this.subscriptions.subscribeSelector(selector, listener, equalityFn);
+    options?: SubscribeOptions<Selection>
+  ): Unsubscribe;
+  subscribe<Selection>(...args: SubscribeArguments<T, Selection>): Unsubscribe {
+    if (args.length === 1) {
+      return this.subscriptions.subscribe(args[0]);
+    }
+    const [selector, listener, options] = args;
+    return this.subscriptions.subscribeSelector(selector, listener, options?.equalityFn ?? Object.is);
   }
 
   private applyState(nextState: SetStateAction<T>, source?: unknown): void {

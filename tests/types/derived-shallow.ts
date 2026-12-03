@@ -1,12 +1,12 @@
 import { expectTypeOf } from "vitest";
-import { Store } from "../../src/index";
 import type { ReadableStore, SubscribableStore, WritableStore } from "../../src/index";
-import { derived } from "../../src/utils/index";
+import { Store } from "../../src/index";
 import { memoizeSelector } from "../../src/utils/derived/memoizeSelector";
 import type {
-  DisposableStore,
-  DerivedOptions,
+    DerivedOptions,
+    DisposableStore,
 } from "../../src/utils/index";
+import { derived } from "../../src/utils/index";
 
 const source = new Store({ count: 1, label: "item" });
 const tracked = derived(source, state => {
@@ -19,7 +19,7 @@ expectTypeOf(structural.getState()).toEqualTypeOf<number>();
 expectTypeOf(derived(structural, count => `${count}`).getState()).toEqualTypeOf<string>();
 const identityMemoized = derived(source, memoizeSelector(state => state.count * 2));
 expectTypeOf(identityMemoized.getState()).toEqualTypeOf<number>();
-tracked.subscribeSelector(
+tracked.subscribe(
   value => `${value}`,
   (next, previous) => {
     expectTypeOf(next).toEqualTypeOf<string>();

@@ -91,6 +91,16 @@ export type EqualityFn<Selection> = (
   previousSelection: Selection,
   nextSelection: Selection
 ) => boolean;
+
+/** Output comparison for a selector subscription. */
+export interface SubscribeOptions<Selection> {
+  /** Equal selections skip delivery; defaults to Object.is. */
+  readonly equalityFn?: EqualityFn<Selection>;
+}
+
+export type SubscribeArguments<T, Selection> =
+  | [listener: Listener]
+  | [selector: Selector<T, Selection>, listener: SelectorListener<Selection>, options?: SubscribeOptions<Selection>];
 /**
  * Intercepts a state action; forward it with `next` to continue the pipeline.
  * Calling `next` may synchronously notify subscribers and throw their errors.
@@ -144,7 +154,7 @@ export interface ReadableStore<T> {
  * const store = new Store(0);
  * const subscribable: SubscribableStore<number> = store;
  * const observed: number[] = [];
- * const stop = subscribable.subscribeSelector(value => value, next => observed.push(next));
+ * const stop = subscribable.subscribe(value => value, next => observed.push(next));
  * store.set(1);
  * // observed: [1]
  * stop();
@@ -157,10 +167,10 @@ export interface SubscribableStore<T> {
    * Initial selection is evaluated immediately, but the listener is not called.
    * A selector failure during registration propagates without subscribing.
    */
-  subscribeSelector<Selection>(
+  subscribe<Selection>(
     selector: Selector<T, Selection>,
     listener: SelectorListener<Selection>,
-    equalityFn?: EqualityFn<Selection>
+    options?: SubscribeOptions<Selection>
   ): Unsubscribe;
 }
 

@@ -166,14 +166,14 @@ describe("derived writable views", () => {
     const count = derived(parent, state => state.count,
       (state, count) => ({ ...state, count }));
     const observed: number[][] = [];
-    count.subscribeSelector(value => value, next => {
+    count.subscribe(value => value, next => {
       if (next < 3) count.set(next + 1);
     });
     const listener = vi.fn();
     const first = count.subscribe(listener);
     const second = count.subscribe(listener);
     first();
-    count.subscribeSelector(value => value, (next, previous) => observed.push([next, previous]));
+    count.subscribe(value => value, (next, previous) => observed.push([next, previous]));
 
     count.update(previous => previous + 1);
 
