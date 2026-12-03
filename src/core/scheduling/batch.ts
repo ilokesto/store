@@ -8,7 +8,17 @@ import { runBatch } from "./scheduler.js";
  * @param {() => Result} callback - Synchronous work whose writes share deferred delivery.
  * @returns {Result} Callback result after deferred notifications finish.
  * @example
- * batch(() => { first.set(1); second.set(2); });
+ * import { Store, batch } from "@ilokesto/store";
+ *
+ * const store = new Store(0);
+ * const observed: number[] = [];
+ * const stop = store.subscribe(() => observed.push(store.getState()));
+ * batch(() => {
+ *   store.set(1);
+ *   store.set(2);
+ * });
+ * // observed: [2]
+ * stop();
  */
 export function batch<Result>(
   callback: () => Result & (

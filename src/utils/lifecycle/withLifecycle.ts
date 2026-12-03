@@ -27,9 +27,24 @@ export interface DisposableReadableStore<T> extends ReadableStore<T> {
  * - subscribeSelector `ReadableStore<T>["subscribeSelector"]` - Subscribes to a selected value with equality filtering.
  * - dispose `() => void` - Permanently releases owned subscriptions; does not dispose sources.
  * @example
+ * import { Store } from "@ilokesto/store";
+ * import { withLifecycle } from "@ilokesto/store/utils";
+ *
+ * const store = new Store(0);
+ * const events = new EventTarget();
  * const live = withLifecycle(store, ({ onCleanup }) => {
- *   onCleanup(connect(message => store.set(message)));
+ *   const increment = () => store.update(count => count + 1);
+ *   events.addEventListener("increment", increment);
+ *   onCleanup(() => events.removeEventListener("increment", increment));
  * });
+ * const observed: number[] = [];
+ * const stop = live.subscribe(() => observed.push(live.getState()));
+ * events.dispatchEvent(new Event("increment"));
+ * // observed: [1]
+ * stop();
+ * events.dispatchEvent(new Event("increment"));
+ * store.getState(); // 1 (listener was removed)
+ * live.dispose();
  */
 export function withLifecycle<T>(
   source: ReadableStore<T>,

@@ -27,8 +27,18 @@ export interface MemoizedSelector<T, Selection> extends Selector<T, Selection> {
  * - size `number` - Number of retained input/result pairs.
  * - clear `() => void` - Releases cached inputs and results.
  * @example
- * const select = memoizeSelector(state => expensive(state), { maxSize: 4 });
- * select.clear();
+ * import { memoizeSelector } from "@ilokesto/store/utils";
+ *
+ * const selectTotal = memoizeSelector(
+ *   (items: readonly number[]) => items.reduce((total, item) => total + item, 0),
+ *   { maxSize: 4 },
+ * );
+ * const items = [1, 2, 3];
+ * selectTotal(items); // 6
+ * selectTotal(items); // 6 (cached)
+ * selectTotal.size; // 1
+ * selectTotal.clear();
+ * selectTotal.size; // 0
  */
 export function memoizeSelector<T, Selection>(
   selector: Selector<T, Selection>,

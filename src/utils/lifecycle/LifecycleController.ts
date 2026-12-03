@@ -22,7 +22,16 @@ type Activation = {
 /**
  * @description Owns subscription registrations and serializes startup and shutdown across reentrant calls.
  * @example
- * const controller = new LifecycleController(({ onCleanup }) => onCleanup(connect()));
+ * let active = false;
+ * const controller = new LifecycleController(({ onCleanup }) => {
+ *   active = true;
+ *   onCleanup(() => { active = false; });
+ * });
+ * const stop = controller.subscribe(() => () => {});
+ * // active: true
+ * stop();
+ * // active: false
+ * controller.dispose();
  */
 export class LifecycleController {
   private readonly registrations = new Set<Registration>();
@@ -34,14 +43,27 @@ export class LifecycleController {
    * @description Creates an idle lifecycle that starts only after registration.
    * @param {LifecycleStart} start - Resource acquisition callback for each activation.
    * @example
-   * const controller = new LifecycleController(() => openConnection());
+   * let active = false;
+   * const controller = new LifecycleController(() => {
+   *   active = true;
+   *   return () => { active = false; };
+   * });
+   * // active: false (no subscriptions yet)
+   * const stop = controller.subscribe(() => () => {});
+   * // active: true
+   * stop();
+   * // active: false
+   * controller.dispose();
    */
   constructor(private readonly start: LifecycleStart) {}
 
   /**
    * @description Rejects reads and registrations once terminal disposal has begun.
    * @example
-   * controller.assertActive();
+   * const controller = new LifecycleController(() => {});
+   * controller.assertActive(); // Does not throw.
+   * controller.dispose();
+   * // Subsequent calls to assertActive() throw.
    */
   assertActive(): void {
     if (this.disposed) {
@@ -54,7 +76,16 @@ export class LifecycleController {
    * @param {() => Unsubscribe} register - Registers on the source and returns its cleanup.
    * @returns {Unsubscribe} Idempotent removal that reconciles the remaining registrations.
    * @example
-   * const stop = controller.subscribe(() => source.subscribe(render));
+   * const store = new Store(0);
+   * const controller = new LifecycleController(() => {});
+   * const observed: number[] = [];
+   * const stop = controller.subscribe(() => store.subscribe(() => observed.push(store.getState())));
+   * store.set(1);
+   * // observed: [1]
+   * stop();
+   * store.set(2);
+   * // observed: [1]
+   * controller.dispose();
    */
   subscribe(register: () => Unsubscribe): Unsubscribe {
     this.assertActive();
@@ -85,7 +116,13 @@ export class LifecycleController {
   /**
    * @description Closes the controller permanently, stopping registrations before activation cleanup.
    * @example
+   * const store = new Store(0);
+   * const controller = new LifecycleController(() => {});
+   * const observed: number[] = [];
+   * controller.subscribe(() => store.subscribe(() => observed.push(store.getState())));
    * controller.dispose();
+   * store.set(1);
+   * // observed: []
    */
   dispose(): void {
     if (this.disposed) {

@@ -7,7 +7,7 @@ A small, framework-independent TypeScript store for immutable state and selector
 
 [한국어](./README.ko.md)
 
-- Create typed stores with `new Store<T>()`.
+- Create typed stores with `new Store<T>(initialState)`.
 - Subscribe to the whole state or a selection, with explicit cleanup and equality.
 - Compose middleware around writes without a framework runtime dependency.
 
@@ -37,6 +37,18 @@ import { Store, batch } from '@ilokesto/store';
 import { derived, focus } from '@ilokesto/store/utils';
 
 const counter = new Store({ count: 0 });
+const count = focus(counter, state => state.count);
+const doubled = derived(count, value => value * 2);
+
+batch(() => {
+  counter.set({ count: 1 });
+  counter.set({ count: 2 });
+});
+
+doubled.getState(); // 4
+
+doubled.dispose();
+count.dispose();
 ```
 
 ## Quick start

@@ -35,7 +35,16 @@ export type SourceValues<Sources extends readonly DerivedSource[]> = {
  * - subscribeSelector `ReadableStore<Selection>["subscribeSelector"]` - Subscribes to a selected value with equality filtering.
  * - dispose `() => void` - Permanently releases owned subscriptions; does not dispose sources.
  * @example
- * const total = derived([price, quantity] as const, ([p, q]) => p * q);
+ * import { Store } from "@ilokesto/store";
+ * import { derived } from "@ilokesto/store/utils";
+ *
+ * const price = new Store(1000);
+ * const quantity = new Store(2);
+ * const total = derived([price, quantity], ([p, q]) => p * q);
+ * total.getState(); // 2000
+ * quantity.set(3);
+ * total.getState(); // 3000
+ * total.dispose();
  */
 export function derived<State, Selection>(
   source: ReadableStore<State>,
