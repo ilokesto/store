@@ -1,46 +1,66 @@
 import { expectTypeOf } from "vitest";
 import { Store } from "../../src/index";
 import type { ReadableStore } from "../../src/index";
-import { createStoreFamily, focus } from "../../src/utils/index";
-import type { DisposableReadableStore, StoreFamily, WritableFocus } from "../../src/utils/index";
+import { createStoreFamily, derived } from "../../src/utils/index";
+import type { DisposableReadableStore, StoreFamily, WritableDerivedStore } from "../../src/utils/index";
 
 const parent = new Store({ user: { name: "Ada" }, count: 1 });
-const name = focus(parent, state => {
+const name = derived(parent, state => {
   expectTypeOf(state).toEqualTypeOf<Readonly<{ user: { name: string }; count: number }>>();
   return state.user.name;
 }, (state, name) => {
   expectTypeOf(state).toEqualTypeOf<{ user: { name: string }; count: number }>();
   expectTypeOf(name).toEqualTypeOf<string>();
   return { ...state, user: { ...state.user, name } };
+}, {
+  cacheSize: 2,
+  equalityFn(previous, next) {
+    expectTypeOf(previous).toEqualTypeOf<string>();
+    expectTypeOf(next).toEqualTypeOf<string>();
+    return previous === next;
+  },
 });
-expectTypeOf(name).toEqualTypeOf<WritableFocus<string>>();
+expectTypeOf(name).toEqualTypeOf<WritableDerivedStore<string>>();
 name.set("Grace");
 name.update(previous => previous.toUpperCase());
 name.update(previous => previous + "!");
 
 const readable: ReadableStore<{ user: { name: string }; count: number }> = parent;
-const count = focus(readable, state => state.count);
+const count = derived(readable, state => state.count);
 expectTypeOf(count).toEqualTypeOf<DisposableReadableStore<number>>();
 expectTypeOf<"set" extends keyof typeof count ? true : false>().toEqualTypeOf<false>();
 expectTypeOf<"update" extends keyof typeof count ? true : false>().toEqualTypeOf<false>();
 expectTypeOf<"setState" extends keyof typeof count ? true : false>().toEqualTypeOf<false>();
 
+type WriteFromReadonly = (
+  source: ReadableStore<number>,
+  compute: (state: number) => number,
+  write: (state: number, value: number) => number
+) => WritableDerivedStore<number>;
+type WriteFromTuple = (
+  sources: readonly [Store<number>, Store<number>],
+  compute: (states: readonly [number, number]) => number,
+  write: (states: readonly [number, number], value: number) => readonly [number, number]
+) => WritableDerivedStore<number>;
+expectTypeOf<typeof derived extends WriteFromReadonly ? true : false>().toEqualTypeOf<false>();
+expectTypeOf<typeof derived extends WriteFromTuple ? true : false>().toEqualTypeOf<false>();
+
 const optional = new Store<{ name?: string }>({});
-const optionalName = focus(optional, state => state.name,
+const optionalName = derived(optional, state => state.name,
   (state, name) => ({ ...state, name }));
-expectTypeOf(optionalName).toEqualTypeOf<WritableFocus<string | undefined>>();
+expectTypeOf(optionalName).toEqualTypeOf<WritableDerivedStore<string | undefined>>();
 optionalName.set(undefined);
 
-const callable = focus(new Store({ callback: (): number => 1 }), state => state.callback,
+const callable = derived(new Store({ callback: (): number => 1 }), state => state.callback,
   (state, callback) => ({ ...state, callback }));
-expectTypeOf(callable).toEqualTypeOf<WritableFocus<() => number>>();
+expectTypeOf(callable).toEqualTypeOf<WritableDerivedStore<() => number>>();
 callable.set(() => 2);
 callable.update(previous => () => previous() + 1);
 
 const nullable = new Store<{ id: number } | null>(null);
-const id = focus(nullable, state => state?.id,
+const id = derived(nullable, state => state?.id,
   (_state, id) => id === undefined ? null : { id });
-expectTypeOf(id).toEqualTypeOf<WritableFocus<number | undefined>>();
+expectTypeOf(id).toEqualTypeOf<WritableDerivedStore<number | undefined>>();
 
 const family = createStoreFamily((key: { id: number }) => new Store({ id: key.id }), {
   onCreate(instance, key) {
@@ -60,5 +80,5 @@ expectTypeOf(family.remove({ id: 1 })).toEqualTypeOf<boolean>();
 expectTypeOf(family.has({ id: 1 })).toEqualTypeOf<boolean>();
 expectTypeOf(family.size).toEqualTypeOf<number>();
 
-const views = createStoreFamily((key: string) => focus(parent, state => state.user.name + key));
+const views = createStoreFamily((key: string) => derived(parent, state => state.user.name + key));
 expectTypeOf(views.get("one")).toEqualTypeOf<DisposableReadableStore<string>>();

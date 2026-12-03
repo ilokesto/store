@@ -31,24 +31,32 @@ One package provides two public entry points:
 Replace `createStore(initialState)` with `new Store(initialState)`, and move
 utility imports from the package root to `/utils`. Replace `setState(value)`
 with `set(value)` and `setState(updater)` with `update(updater)` on stores and
-writable focus views. A function passed to `set()` is stored as a literal,
+writable derived views. A function passed to `set()` is stored as a literal,
 whereas a function passed to `update()` computes the next state.
+Replace `focus(source, read)` with `derived(source, read)` and
+`focus(source, read, write, options?)` with `derived(source, read, write, options?)`.
+The `WritableFocus` type becomes `WritableDerivedStore`.
 The `Store` constructor and state management behavior are unchanged.
 No additional package is needed.
 
 ```ts
 import { Store, batch } from '@ilokesto/store';
-import { derived, focus } from '@ilokesto/store/utils';
+import { derived } from '@ilokesto/store/utils';
 
 const counter = new Store({ count: 0 });
-const count = focus(counter, state => state.count);
+const count = derived(
+  counter,
+  state => state.count,
+  (state, value) => ({ ...state, count: value }),
+);
 const doubled = derived(count, value => value * 2);
 
 batch(() => {
-  counter.set({ count: 1 });
-  counter.set({ count: 2 });
+  count.set(1);
+  count.update(value => value + 1);
 });
 
+counter.getState(); // { count: 2 }
 doubled.getState(); // 4
 
 doubled.dispose();
@@ -106,8 +114,7 @@ for the current delivery to finish. Unsubscribing takes effect immediately.
 | API | Entry point | Purpose |
 | --- | --- | --- |
 | `batch` | `@ilokesto/store` | Coalesce ordinary notifications during synchronous writes; commit observers still receive each commit. |
-| `derived` | `@ilokesto/store/utils` | Compute a lazy readable from one or more stores. |
-| `focus` | `@ilokesto/store/utils` | Select a readable view, optionally with immutable write-back. |
+| `derived` | `@ilokesto/store/utils` | Compute a lazy readable from one or more stores, optionally with immutable write-back to a single writable source. |
 | `trackedDerived` | `@ilokesto/store/utils` | Track shallow root-property reads; nested values are compared by identity. |
 | `memoizeSelector` | `@ilokesto/store/utils` | Cache selector results with a bounded input cache. |
 | `withLifecycle` | `@ilokesto/store/utils` | Acquire resources on the first subscription and release them after the last. |

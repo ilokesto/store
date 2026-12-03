@@ -1,13 +1,12 @@
 import { expectTypeOf } from "vitest";
+import type { ReadableStore } from "../../src/index";
 import { Store } from "../../src/index";
 import {
-  derived,
-  focus,
-  memoizeSelector,
-  trackedDerived,
-  withLifecycle,
+    derived,
+    memoizeSelector,
+    trackedDerived,
+    withLifecycle,
 } from "../../src/utils/index";
-import type { ReadableStore } from "../../src/index";
 
 type Callback = (value: number) => string;
 const callback: Callback = value => `${value}`;
@@ -37,9 +36,9 @@ expectTypeOf(trackedDerived(store, fn => fn(1)).getState()).toEqualTypeOf<string
 
 const live = withLifecycle(store, () => undefined);
 expectTypeOf(live.getState()(1)).toEqualTypeOf<string>();
-const view = focus(store, fn => fn);
+const view = derived(readable, fn => fn);
 expectTypeOf(view.getState()(1)).toEqualTypeOf<string>();
-const writable = focus(new Store({ callback }), state => state.callback,
+const writable = derived(new Store({ callback }), state => state.callback,
   (state, next) => ({ ...state, callback: next }));
 expectTypeOf(writable.getState()(1)).toEqualTypeOf<string>();
 expectTypeOf(writable.getInitialState()(1)).toEqualTypeOf<string>();
