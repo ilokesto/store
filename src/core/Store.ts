@@ -52,7 +52,8 @@ export class Store<T> implements StoreApi<T> {
    * @description Returns the latest committed value without cloning or freezing it.
    * @returns {Snapshot<T>} Latest committed snapshot, not a frozen copy.
    * @example
-   * const count = new Store(1).getState();
+   * const store = new Store(1);
+   * const state = store.getState(); // 1
    */
   getState(): Snapshot<T> {
     return this.state.getState();
