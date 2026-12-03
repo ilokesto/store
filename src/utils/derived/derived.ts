@@ -1,9 +1,7 @@
-import type { ReadableStore, Selector, Snapshot, SubscribableStore, SubscribeArguments, WritableStore } from "../../shared/index.js";
+import type { ReadableStore, Selector, Snapshot, SubscribableStore, WritableStore } from "../../shared/index.js";
 import type { DisposableStore } from "../lifecycle/index.js";
-import { withLifecycle } from "../lifecycle/index.js";
-import { DerivedConnection } from "./DerivedConnection.js";
 import type { DerivedOptions, DerivedSource, IdentityDerivedOptions, SourceValues } from "./types.js";
-import { DerivedState } from "./DerivedState.js";
+import { DerivedView } from "./DerivedView.js";
 import { DerivedWriter } from "./DerivedWriter.js";
 
 /**
@@ -122,52 +120,5 @@ export function derived<State, Selection>(
     : [sources as DerivedSource];
   const evaluate = (states: readonly unknown[]) =>
     compute((multiple ? states : states[0]) as never);
-  const state = new DerivedState(inputs, evaluate, derivedOptions);
-  const connection = new DerivedConnection(inputs, state);
-  const readable: ReadableStore<Selection> & SubscribableStore<Selection> = {
-    getState: () => state.getState(),
-    getInitialState: () => state.getInitialState(),
-    subscribe<Selected>(...args: SubscribeArguments<Selection, Selected>) {
-      if (args.length === 1) {
-        return connection.getOutput().subscribe(args[0]);
-      }
-      const [selector, listener, options] = args;
-      const equalityFn = options?.equalityFn ?? Object.is;
-      let previous = selector(state.getState());
-      return connection.getOutput().subscribe(
-        (state) => state,
-        (state) => {
-          const next = selector(state);
-          if (equalityFn(previous, next)) {
-            return;
-          }
-          const before = previous;
-          previous = next;
-          listener(next, before);
-        },
-        { equalityFn: () => false }
-      );
-    },
-  };
-  const owned = withLifecycle(readable, scope => connection.connect(scope));
-  const view: ReadableStore<Selection> & SubscribableStore<Selection> & DisposableStore = {
-    ...owned,
-    dispose() {
-      writer?.dispose();
-      try {
-        owned.dispose();
-      } finally {
-        state.clear();
-        connection.clearOutput();
-      }
-    },
-  };
-  if (writer === undefined) {
-    return view;
-  }
-  return {
-    ...view,
-    set: value => writer.update(() => value),
-    update: updater => writer.update(updater),
-  };
+  return new DerivedView(inputs, evaluate, derivedOptions, writer).createHandle();
 }
