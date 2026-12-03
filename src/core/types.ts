@@ -41,14 +41,15 @@ export type Dispatch<A> = (value: A) => void;
  * @example
  * const store = new Store(0);
  * const actions: SetStateAction<number>[] = [];
- * store.pushMiddleware((action, next) => {
+ * const remove = store.addMiddleware((action, next) => {
  *   actions.push(action);
  *   next(action);
- * });
+ * }, { position: "append" });
  * store.set(1);
  * store.update(previous => previous + 1);
  * // actions contains the literal 1 and the updater function.
  * store.getState(); // 2
+ * remove();
  */
 export type SetStateAction<S> = S | ((prevState: S) => S);
 /**
@@ -99,14 +100,21 @@ export type EqualityFn<Selection> = (
  *   next(action);
  * };
  * const store = new Store(0);
- * store.pushMiddleware(ignoreNegative);
+ * const remove = store.addMiddleware(ignoreNegative, { position: "append" });
  * store.set(-1);
  * store.getState(); // 0
+ * remove();
  */
 export type Middleware<T> = (
   nextState: SetStateAction<T>,
   next: Dispatch<SetStateAction<T>>
 ) => void;
+
+/** Required placement of a new middleware relative to the existing chain. */
+export interface MiddlewareOptions {
+  /** Insert before or after all existing registrations. */
+  readonly position: "prepend" | "append";
+}
 
 /**
  * Structural read/subscription contract for framework bindings and consumers.
@@ -151,10 +159,8 @@ export interface StoreApi<T> extends ReadableStore<T> {
   set(value: T): void;
   /** Sends an updater through middleware; returning the same value skips a commit. */
   update(updater: (previousState: T) => T): void;
-  /** Appends middleware after previously registered middleware. */
-  pushMiddleware(middleware: Middleware<T>): void;
-  /** Prepends middleware before previously registered middleware. */
-  unshiftMiddleware(middleware: Middleware<T>): void;
+  /** Registers middleware at the specified end and returns an independent idempotent remover. */
+  addMiddleware(middleware: Middleware<T>, options: MiddlewareOptions): () => void;
 }
 
 /**

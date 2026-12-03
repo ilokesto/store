@@ -21,6 +21,20 @@ test('package exports: internal paths -> reject direct imports', async () => {
   }
 });
 
+test('Store.addMiddleware: missing or invalid position -> rejects without changing the chain', () => {
+  const store = new core.Store(0);
+  const middleware = (action, next) => next(action * 2);
+  assert.equal('pushMiddleware' in store, false);
+  assert.equal('unshiftMiddleware' in store, false);
+
+  assert.throws(() => store.addMiddleware(middleware), TypeError);
+  assert.throws(() => store.addMiddleware(middleware, {}), TypeError);
+  assert.throws(() => store.addMiddleware(middleware, { position: 'middle' }), TypeError);
+  store.set(3);
+
+  assert.equal(store.getState(), 3);
+});
+
 test('package exports: store and writable derived -> expose only explicit state writers', () => {
   const store = new core.Store({ count: 0 });
   const count = utils.derived(store, state => state.count, (state, value) => ({ ...state, count: value }));

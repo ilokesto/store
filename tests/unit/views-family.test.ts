@@ -9,7 +9,7 @@ describe("derived writable views", () => {
     const initial = { user: { name: "Ada", age: 30 }, items: [1] };
     const parent = new Store(initial);
     const middleware = vi.fn((action, next) => next(action));
-    parent.pushMiddleware(middleware);
+    parent.addMiddleware(middleware, { position: "append" });
     const name = derived(parent, state => state.user.name,
       (state, name) => ({ ...state, user: { ...state.user, name } }));
 
@@ -28,7 +28,7 @@ describe("derived writable views", () => {
   it("derived: middleware delays writes -> updater uses the latest parent and selected value", () => {
     const parent = new Store({ count: 1, other: 0 });
     const pending: Array<() => void> = [];
-    parent.pushMiddleware((action, next) => pending.push(() => next(action)));
+    parent.addMiddleware((action, next) => pending.push(() => next(action)), { position: "append" });
     const count = derived(parent, state => state.count,
       (state, count) => ({ ...state, count }));
     count.update(previous => previous + 1);
@@ -61,7 +61,7 @@ describe("derived writable views", () => {
   it("derived: blocked middleware -> write-back and notification never run", () => {
     const parent = new Store({ count: 1 });
     const write = vi.fn((state, count: number) => ({ ...state, count }));
-    parent.pushMiddleware(() => undefined);
+    parent.addMiddleware(() => undefined, { position: "append" });
     const count = derived(parent, state => state.count, write);
     const listener = vi.fn();
     count.subscribe(listener);
@@ -208,7 +208,7 @@ describe("derived writable views", () => {
   it("derived: queued middleware action after disposal -> parent remains unchanged", () => {
     const parent = new Store({ count: 0 });
     let queued: (() => void) | undefined;
-    parent.pushMiddleware((action, next) => { queued = () => next(action); });
+    parent.addMiddleware((action, next) => { queued = () => next(action); }, { position: "append" });
     const count = derived(parent, state => state.count,
       (state, count) => ({ ...state, count }));
     count.set(1);
@@ -224,7 +224,7 @@ describe("derived writable views", () => {
     const middleware = vi.fn<Middleware<{ user: { name: string }; other: number }>>(
       (action, next) => next(action)
     );
-    parent.pushMiddleware(middleware);
+    parent.addMiddleware(middleware, { position: "append" });
     const user = derived(parent, state => state.user, (state, user) => ({ ...state, user }));
     const name = derived(user, state => state.name, (state, name) => ({ ...state, name }));
 

@@ -39,6 +39,10 @@ The `WritableFocus` type becomes `WritableDerivedStore`.
 Replace `trackedDerived(source, read, options?)` with
 `derived(source, read, { ...options, tracking: "shallow" })`;
 `TrackedDerivedOptions` is replaced by `DerivedOptions`.
+Replace `pushMiddleware(fn)` and `unshiftMiddleware(fn)` with
+`addMiddleware(fn, { position: "append" })` and
+`addMiddleware(fn, { position: "prepend" })`, respectively. The returned
+function removes that registration from future writes.
 The `Store` constructor and state management behavior are unchanged.
 No additional package is needed.
 
@@ -111,6 +115,27 @@ Notifications drain synchronously in FIFO order using captured commits. Listener
 failures are collected into an `AggregateError` after delivery; committed state is
 not rolled back. Reentrant writes commit immediately; their notifications wait
 for the current delivery to finish. Unsubscribing takes effect immediately.
+
+Register middleware with an explicit position and remove it when no longer needed:
+
+```ts
+import { Store } from '@ilokesto/store';
+
+const store = new Store(0);
+const remove = store.addMiddleware(
+  (action, next) => next(typeof action === 'number' ? action * 2 : action),
+  { position: 'append' },
+);
+store.set(3);
+store.getState(); // 6
+remove();
+store.set(3);
+store.getState(); // 3
+```
+
+Use `prepend` to run before existing middleware and `append` to run after it.
+Each registration has an independent, idempotent remover. Removing middleware
+does not change a continuation already captured by an earlier write.
 
 ## Composing stores
 

@@ -43,11 +43,11 @@ describe("batch", () => {
       records.push(commit);
       order.push(`commit:${commit.state}`);
     });
-    store.pushMiddleware((action, next) => {
+    store.addMiddleware((action, next) => {
       order.push("before");
       next(action);
       order.push("after");
-    });
+    }, { position: "append" });
     store.subscribe(() => order.push(`notify:${store.getState()}`));
 
     batch(() => {

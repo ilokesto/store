@@ -6,6 +6,7 @@ import type {
   EqualityFn,
   Listener,
   Middleware,
+  MiddlewareOptions,
   Selector,
   SelectorListener,
   SetStateAction,
@@ -112,9 +113,10 @@ export class Store<T> implements StoreApi<T> {
    * @param {unknown} [source] - Identity associated only with this commit.
    * @example
    * const store = new Store(0);
-   * store.pushMiddleware((action, next) => next(typeof action === "number" ? action * 2 : action));
+   * const remove = store.addMiddleware((action, next) => next(typeof action === "number" ? action * 2 : action), { position: "append" });
    * store.replaceState(3, "restore");
    * store.getState(); // 3
+   * remove();
    */
   replaceState(value: T, source?: unknown): void {
     this.applyState(() => value, source);
@@ -150,30 +152,26 @@ export class Store<T> implements StoreApi<T> {
   }
 
   /**
-   * @description Appends middleware and invalidates the cached pipeline for future actions.
-   * @param {Middleware<T>} middleware - Interceptor appended after existing middleware.
+   * @description Registers middleware at the specified end of the chain.
+   * The returned remover is independent and idempotent, including duplicate
+   * callbacks. Changes affect future actions, not already captured continuations.
+   * @param {Middleware<T>} middleware - Interceptor to register.
+   * @param {MiddlewareOptions} options - Required insertion options.
+   * @param {"prepend" | "append"} options.position - Before or after existing middleware.
+   * @returns {() => void} Removes only this registration.
    * @example
    * const store = new Store(0);
-   * store.pushMiddleware((action, next) => next(typeof action === "number" ? action * 2 : action));
-   * store.set(3);
-   * store.getState(); // 6
-   */
-  pushMiddleware(middleware: Middleware<T>): void {
-    this.middlewares.push(middleware);
-  }
-
-  /**
-   * @description Prepends middleware and invalidates the cached pipeline for future actions.
-   * @param {Middleware<T>} middleware - Interceptor prepended before existing middleware.
-   * @example
-   * const store = new Store(0);
-   * store.pushMiddleware((action, next) => next(typeof action === "number" ? action * 2 : action));
-   * store.unshiftMiddleware((action, next) => next(typeof action === "number" ? action + 1 : action));
+   * const removeDouble = store.addMiddleware((action, next) => next(typeof action === "number" ? action * 2 : action), { position: "append" });
+   * const removeIncrement = store.addMiddleware((action, next) => next(typeof action === "number" ? action + 1 : action), { position: "prepend" });
    * store.set(3);
    * store.getState(); // 8
+   * removeIncrement();
+   * store.set(3);
+   * store.getState(); // 6
+   * removeDouble();
    */
-  unshiftMiddleware(middleware: Middleware<T>): void {
-    this.middlewares.unshift(middleware);
+  addMiddleware(middleware: Middleware<T>, options: MiddlewareOptions): () => void {
+    return this.middlewares.add(middleware, options);
   }
 
   /**

@@ -25,6 +25,7 @@ export type {
   SelectorListener,
   EqualityFn,
   Middleware,
+  MiddlewareOptions,
   ReadableStore,
   StoreApi,
   StoreCommit,
@@ -42,3 +43,14 @@ export type {
   LifecycleScope,
   LifecycleStart,
 } from "@ilokesto/store/utils";
+
+type MiddlewareRegistration = import("@ilokesto/store").StoreApi<number>["addMiddleware"];
+expectTypeOf<Parameters<MiddlewareRegistration>>().toEqualTypeOf<[
+  middleware: import("@ilokesto/store").Middleware<number>,
+  options: import("@ilokesto/store").MiddlewareOptions
+]>();
+expectTypeOf<ReturnType<MiddlewareRegistration>>().toEqualTypeOf<() => void>();
+expectTypeOf<Extract<"pushMiddleware" | "unshiftMiddleware", keyof import("@ilokesto/store").Store<number>>>()
+  .toEqualTypeOf<never>();
+expectTypeOf<Extract<"pushMiddleware" | "unshiftMiddleware", keyof import("@ilokesto/store").StoreApi<number>>>()
+  .toEqualTypeOf<never>();
