@@ -14,7 +14,7 @@ describe("Store", () => {
     store.addMiddleware(() => { throw new Error("must bypass middleware"); }, { position: "append" });
 
     // The replacement bypasses middleware; the reentrant user update does not.
-    expect(() => store.replaceState(1, source)).toThrow(AggregateError);
+    expect(() => store.set(1, { bypassMiddleware: true, source })).toThrow(AggregateError);
     expect(commits).toEqual([{ state: 1, previousState: 0, sequence: 1, source }]);
     expect(store.getCommitSequence()).toBe(1);
   });
@@ -29,7 +29,7 @@ describe("Store", () => {
       throw new Error("notification failed");
     });
 
-    expect(() => store.replaceState(1, source)).toThrow(AggregateError);
+    expect(() => store.set(1, { bypassMiddleware: true, source })).toThrow(AggregateError);
 
     expect(commits).toEqual([
       { state: 1, previousState: 0, sequence: 1, source },
@@ -43,11 +43,11 @@ describe("Store", () => {
     const store = new Store(() => "value");
     const observer = vi.fn();
     const stop = store.subscribeCommit(observer);
-    store.replaceState(store.getState());
+    store.set(store.getState(), { bypassMiddleware: true });
     expect(store.getCommitSequence()).toBe(0);
     stop();
 
-    store.replaceState(() => "next");
+    store.set(() => "next", { bypassMiddleware: true });
 
     expect(observer).not.toHaveBeenCalled();
     expect(store.getState()()).toBe("next");

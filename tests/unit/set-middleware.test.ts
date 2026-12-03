@@ -103,6 +103,38 @@ describe("set middleware actions", () => {
     expect(initial).not.toHaveBeenCalled();
     expect(replacement).not.toHaveBeenCalled();
   });
+  it("set: explicit bypass with callable replacement -> commits the raw literal and source without invoking middleware", () => {
+    const initial = vi.fn(() => 0);
+    const replacement = vi.fn(() => 1);
+    const store = new Store<() => number>(initial);
+    const middleware = vi.fn();
+    const source = Symbol("restore");
+    const observer = vi.fn();
+    const remove = store.addMiddleware(middleware, { position: "append" });
+    const stop = store.subscribeCommit(observer);
+
+    store.set(replacement, { bypassMiddleware: true, source });
+
+    expect(store.getState()).toBe(replacement);
+    expect(observer).toHaveBeenCalledExactlyOnceWith({ state: replacement, previousState: initial, sequence: 1, source });
+    expect(middleware).not.toHaveBeenCalled();
+    expect(initial).not.toHaveBeenCalled();
+    expect(replacement).not.toHaveBeenCalled();
+    stop();
+    remove();
+  });
+
+  it("set: explicit false or empty options -> retains the ordinary middleware path", () => {
+    const store = new Store(0);
+    const remove = store.addMiddleware((action, next) => next(typeof action === "number" ? action * 2 : action), { position: "append" });
+
+    store.set(2, { bypassMiddleware: false });
+    expect(store.getState()).toBe(4);
+    store.set(3, {});
+
+    expect(store.getState()).toBe(6);
+    remove();
+  });
 });
 
 describe("update middleware actions", () => {
@@ -129,7 +161,7 @@ describe("update middleware actions", () => {
     store.addMiddleware((action, next) => pending.push(() => next(action)), { position: "append" });
     store.update(updater);
     expect(updater).not.toHaveBeenCalled();
-    store.replaceState(10);
+    store.set(10, { bypassMiddleware: true });
 
     pending[0]();
 

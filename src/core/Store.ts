@@ -11,6 +11,7 @@ import type {
   Selector,
   SelectorListener,
   SetStateAction,
+  SetOptions,
   Snapshot,
   StoreCommit,
   SubscribableStore,
@@ -109,33 +110,36 @@ export class Store<T> implements ReadableStore<T>, WritableStore<T>, Subscribabl
   }
 
   /**
-   * @description Immediately commits a literal value through the normal notification engine,
-   * bypassing middleware. The optional source identifies only this commit.
-   * @param {T} value - Literal replacement that bypasses middleware.
-   * @param {unknown} [source] - Identity associated only with this commit.
-   * @example
-   * const store = new Store(0);
-   * const remove = store.addMiddleware((action, next) => next(typeof action === "number" ? action * 2 : action), { position: "append" });
-   * store.replaceState(3, "restore");
-   * store.getState(); // 3
-   * remove();
-   */
-  replaceState(value: T, source?: unknown): void {
-    this.applyState(() => value, source);
-  }
-
-  /**
    * @description Replaces the value through middleware without invoking callable state.
    * Non-callable replacements reach middleware unchanged. Middleware may delay,
    * transform or discard the replacement. An equal resolved value does not commit or notify.
+   * Explicitly bypassing middleware commits immediately through the same
+   * notification engine; source identifies only that direct commit.
    * @param {T} value - Literal replacement, including callable values.
+   * @param {SetOptions} [options] - Optional direct replacement settings.
+   * @param {boolean} [options.bypassMiddleware] - Defaults to false; true skips middleware.
+   * @param {unknown} [options.source] - Identity associated only with a bypassed commit.
    * @example
    * const store = new Store<() => string>(() => "initial");
    * store.set(() => "replacement");
    * const callback = store.getState();
    * callback(); // "replacement"
+   *
+   * const counter = new Store(0);
+   * const remove = counter.addMiddleware((action, next) => next(typeof action === "number" ? action * 2 : action), { position: "append" });
+   * counter.set(3); // commits 6
+   * counter.set(3, { bypassMiddleware: true, source: "restore" });
+   * counter.getState(); // 3
+   * remove();
    */
-  set(value: T): void {
+  set(value: T, options?: SetOptions): void {
+    if (options?.bypassMiddleware === true) {
+      this.applyState(() => value, options.source);
+      return;
+    }
+    if (options?.source !== undefined) {
+      throw new TypeError("A commit source requires bypassMiddleware: true");
+    }
     this.middlewares.dispatch(typeof value === "function" ? () => value : value);
   }
 

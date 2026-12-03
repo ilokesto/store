@@ -52,7 +52,7 @@ describe("batch", () => {
 
     batch(() => {
       store.set(1);
-      store.replaceState(2, replay);
+      store.set(2, { bypassMiddleware: true, source: replay });
       store.update(value => value + 1);
     });
 
