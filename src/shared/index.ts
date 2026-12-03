@@ -1,4 +1,5 @@
 export { createDisposer } from "./createDisposer.js";
+export { SelectionObserver } from "./SelectionObserver.js";
 export { NotificationError, scheduler } from "./Scheduler.js";
 export type {
   EqualityFn,

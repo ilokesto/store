@@ -2,7 +2,7 @@ import type { StoreCommit, Registration, SubscriptionTargets } from "./types.js"
 import type {
   EqualityFn, Listener, Selector, SelectorListener, Snapshot, Unsubscribe,
 } from "../shared/index.js";
-import { createDisposer } from "../shared/index.js";
+import { createDisposer, SelectionObserver } from "../shared/index.js";
 
 function register<Value>(
   registrations: Set<Registration<Value>>,
@@ -103,16 +103,8 @@ export class SubscriptionRegistry<T> {
     listener: SelectorListener<Selection>,
     equalityFn: EqualityFn<Selection>
   ): Unsubscribe {
-    let previousSelection = selector(this.readState());
-    return register(this.subscriptions, state => {
-      const nextSelection = selector(state);
-      if (equalityFn(previousSelection, nextSelection)) {
-        return;
-      }
-      const previous = previousSelection;
-      previousSelection = nextSelection;
-      listener(nextSelection, previous);
-    });
+    const observer = new SelectionObserver<T, Selection>(this.readState(), selector, listener, equalityFn);
+    return register(this.subscriptions, state => observer.notify(state));
   }
 
   /**

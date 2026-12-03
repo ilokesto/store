@@ -1,4 +1,5 @@
 import type { ReadableStore, SubscribableStore, SubscribeArguments, WritableStore } from "../../shared/index.js";
+import { SelectionObserver } from "../../shared/index.js";
 import { withLifecycle } from "../lifecycle/index.js";
 import type { DisposableStore } from "../lifecycle/index.js";
 import { DerivedConnection } from "./DerivedConnection.js";
@@ -88,18 +89,10 @@ export class DerivedView<State, Selection> {
     }
     const [selector, listener, options] = args;
     const equalityFn = options?.equalityFn ?? Object.is;
-    let previous = selector(this.state.getState());
+    const observer = new SelectionObserver<Selection, Selected>(this.state.getState(), selector, listener, equalityFn);
     return this.connection.getOutput().subscribe(
       state => state,
-      state => {
-        const next = selector(state);
-        if (equalityFn(previous, next)) {
-          return;
-        }
-        const before = previous;
-        previous = next;
-        listener(next, before);
-      },
+      state => observer.notify(state),
       { equalityFn: () => false }
     );
   }
