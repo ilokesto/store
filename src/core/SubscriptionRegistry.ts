@@ -24,8 +24,7 @@ function register<Value>(
 /**
  * @description Owns independent registrations and captures their identities, not their active flags, at each commit.
  * @example
- * const state = new StateContainer(0);
- * const registry = new SubscriptionRegistry<number>(() => state.getState());
+ * const registry = new SubscriptionRegistry<number>(() => 0);
  * const stop = registry.subscribe(() => {});
  * registry.capture().subscriptions.length; // 1
  * stop();
@@ -39,8 +38,7 @@ export class SubscriptionRegistry<T> {
    * @description Supplies the current snapshot for establishing selector baselines at registration.
    * @param {() => Snapshot<T>} readState - Reads the underlying state without going through public overrides.
    * @example
-   * const state = new StateContainer(0);
-   * const registry = new SubscriptionRegistry<number>(() => state.getState());
+   * const registry = new SubscriptionRegistry<number>(() => 0);
    * registry.capture().subscriptions.length; // 0
    */
   constructor(private readonly readState: () => Snapshot<T>) {}

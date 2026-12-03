@@ -133,6 +133,24 @@ describe("Store", () => {
   });
 
   describe("subscribe", () => {
+    it("uses the committed value for selector baselines even when getState is overridden", () => {
+      class OffsetStore extends Store<number> {
+        override getState(): number {
+          return super.getState() + 10;
+        }
+      }
+
+      const store = new OffsetStore(0);
+      const listener = vi.fn();
+      const stop = store.subscribe(value => value, listener);
+
+      store.set(1);
+
+      expect(store.getState()).toBe(11);
+      expect(listener).toHaveBeenCalledExactlyOnceWith(1, 0);
+      stop();
+    });
+
     it("returns an unsubscribe function", () => {
       const store = new Store({ count: 0 });
       const listener = vi.fn();

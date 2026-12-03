@@ -4,11 +4,11 @@ import type { Snapshot } from "../shared/index.js";
 /**
  * @description Retains a store's original value and numbers only changes to its current value.
  * @example
- * const state = new StateContainer(0);
- * const first = state.commit(previous => previous + 1);
- * first?.sequence; // 1
+ * const store = new Store(0);
+ * store.update(previous => previous + 1);
+ * store.getCommitSequence(); // 1
  */
-export class StateContainer<T> {
+export abstract class StateContainer<T> {
   private current: T;
   private sequence = 0;
 
@@ -16,8 +16,8 @@ export class StateContainer<T> {
    * @description Retains the supplied value without evaluating or copying it.
    * @param {T} initialState - Original value of this store.
    * @example
-   * const state = new StateContainer(() => "initial");
-   * const callback = state.getState();
+   * const store = new Store(() => "initial");
+   * const callback = store.getState();
    * callback(); // "initial"
    */
   constructor(private readonly initialState: T) {
@@ -25,12 +25,12 @@ export class StateContainer<T> {
   }
 
   /**
-   * @description Reads the latest committed value, including during notification delivery.
+   * @description Reads the latest committed value without cloning or freezing, including during notification delivery.
    * @returns {Snapshot<T>} Current value without cloning.
    * @example
-   * const state = new StateContainer(0);
-   * state.commit(1);
-   * const current = state.getState(); // 1
+   * const store = new Store(0);
+   * store.set(1);
+   * const current = store.getState(); // 1
    */
   getState(): Snapshot<T> {
     return this.current as Snapshot<T>;
@@ -40,9 +40,9 @@ export class StateContainer<T> {
    * @description Reads the value retained at construction.
    * @returns {Snapshot<T>} Original value without cloning.
    * @example
-   * const state = new StateContainer(0);
-   * state.commit(1);
-   * const original = state.getInitialState(); // 0
+   * const store = new Store(0);
+   * store.set(1);
+   * const original = store.getInitialState(); // 0
    */
   getInitialState(): Snapshot<T> {
     return this.initialState as Snapshot<T>;
@@ -52,10 +52,10 @@ export class StateContainer<T> {
    * @description Reads the number of changed commits in this container.
    * @returns {number} Latest sequence, starting at zero.
    * @example
-   * const state = new StateContainer(0);
-   * state.commit(1);
-   * state.commit(1);
-   * const version = state.getCommitSequence(); // 1
+   * const store = new Store(0);
+   * store.set(1);
+   * store.set(1);
+   * const version = store.getCommitSequence(); // 1
    */
   getCommitSequence(): number {
     return this.sequence;
@@ -71,11 +71,14 @@ export class StateContainer<T> {
    * - sequence `number` - Store-local commit number.
    * - source `unknown` - Identity supplied by the writer.
    * @example
-   * const state = new StateContainer(0);
-   * const commit = state.commit(previous => previous + 1);
+   * class Counter extends StateContainer<number> {
+   *   increment() { return this.commit(previous => previous + 1); }
+   * }
+   * const state = new Counter(0);
+   * const commit = state.increment();
    * // commit: { state: 1, previousState: 0, sequence: 1, source: undefined }
    */
-  commit(action: SetStateAction<T>, source?: unknown): StoreCommit<T> | undefined {
+  protected commit(action: SetStateAction<T>, source?: unknown): StoreCommit<T> | undefined {
     const previous = this.current;
     const next = typeof action === "function"
       ? (action as (previous: T) => T)(previous)
