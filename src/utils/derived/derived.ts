@@ -2,18 +2,9 @@ import type { ReadableStore, Selector, Snapshot, SubscribableStore, SubscribeArg
 import type { DisposableStore } from "../lifecycle/index.js";
 import { withLifecycle } from "../lifecycle/index.js";
 import { DerivedConnection } from "./DerivedConnection.js";
-import type { DerivedOptions, DerivedSource, IdentityDerivedOptions } from "./DerivedState.js";
+import type { DerivedOptions, DerivedSource, IdentityDerivedOptions, SourceValues } from "./types.js";
 import { DerivedState } from "./DerivedState.js";
 import { DerivedWriter } from "./DerivedWriter.js";
-
-export type { DerivedOptions } from "./DerivedState.js";
-
-/** Snapshot values inferred from a readonly tuple of structural readables. */
-export type SourceValues<Sources extends readonly DerivedSource[]> = {
-  readonly [Index in keyof Sources]: Sources[Index] extends ReadableStore<infer State>
-    ? Snapshot<State>
-    : never;
-};
 
 /**
  * @description Lazily derives a view from one source or a readonly tuple of sources.

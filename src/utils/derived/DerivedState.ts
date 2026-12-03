@@ -1,29 +1,7 @@
-import type { EqualityFn, Listener, ReadableStore, Snapshot, Unsubscribe } from "../../shared/index.js";
-import type { MemoizedSelector } from "./memoizeSelector.js";
+import type { EqualityFn, Snapshot } from "../../shared/index.js";
+import type { DerivedSource, DerivedOptions, MemoizedSelector } from "./types.js";
 import { memoizeSelector } from "./memoizeSelector.js";
 import { TrackedComputation } from "./TrackedComputation.js";
-
-// Readonly<unknown> does not retain nullish snapshots in a mapped-type bound.
-export type DerivedSource<State = NonNullable<unknown> | null | undefined> = ReadableStore<State> & {
-  subscribe(listener: Listener): Unsubscribe;
-};
-
-/** Equality and bounded input memoization using snapshot identity. */
-export interface IdentityDerivedOptions<Selection> {
-  /** Defaults to whole-snapshot identity. */
-  readonly tracking?: "identity";
-  /** Output equality; equal results retain the previous output reference. */
-  readonly equalityFn?: EqualityFn<Selection>;
-  /** Positive integer LRU input-tuple limit; defaults to one. */
-  readonly cacheSize?: number;
-}
-
-/** Equality and shallow observation for a single readable source. */
-export type DerivedOptions<Selection> = IdentityDerivedOptions<Selection> | {
-  readonly tracking: "shallow";
-  readonly equalityFn?: EqualityFn<Selection>;
-  readonly cacheSize?: never;
-};
 
 /**
  * @description Owns the current and initial selections of one derived view.

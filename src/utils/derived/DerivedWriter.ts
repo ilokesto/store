@@ -1,9 +1,5 @@
-import type { Selector, Snapshot, WritableStore } from "../../shared/index.js";
-
-type ParentUpdate<State> = {
-  readonly receiver: object;
-  readonly update: WritableStore<State>["update"];
-};
+import type { Selector, Snapshot } from "../../shared/index.js";
+import type { ParentUpdate } from "./types.js";
 
 /**
  * @description Writes a selection through its source's middleware while the derived view is active.
