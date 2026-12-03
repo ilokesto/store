@@ -1,7 +1,7 @@
-import { cancelComputation, scheduleComputation } from "../../core/scheduling/index.js";
+import { cancelComputation, scheduleComputation } from "../../shared/index.js";
 import type { LifecycleScope } from "../lifecycle/index.js";
 import { Store } from "../../core/index.js";
-import type { Unsubscribe } from "../../core/index.js";
+import type { Unsubscribe } from "../../shared/index.js";
 import type { DerivedSource, DerivedState } from "./DerivedState.js";
 
 /**

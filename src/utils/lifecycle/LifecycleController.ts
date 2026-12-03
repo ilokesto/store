@@ -1,5 +1,5 @@
-import type { Unsubscribe } from "../../core/index.js";
-import { createDisposer } from "../../core/index.js";
+import type { Unsubscribe } from "../../shared/index.js";
+import { createDisposer } from "../../shared/index.js";
 
 /** Registers owned cleanup, including resources acquired before startup fails. */
 export interface LifecycleScope {

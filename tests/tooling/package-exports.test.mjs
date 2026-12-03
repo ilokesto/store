@@ -19,6 +19,11 @@ test('package exports: internal paths -> reject direct imports', async () => {
     '@ilokesto/store/dist/utils/derived/memoizeSelector.js',
     '@ilokesto/store/utils/selector',
     '@ilokesto/store/dist/core/scheduling/scheduler.js',
+    '@ilokesto/store/shared',
+    '@ilokesto/store/shared/createDisposer',
+    '@ilokesto/store/shared/scheduler',
+    '@ilokesto/store/dist/shared/index.js',
+    '@ilokesto/store/dist/shared/scheduler.js',
   ]) {
     await assert.rejects(import(path), { code: 'ERR_PACKAGE_PATH_NOT_EXPORTED' });
   }

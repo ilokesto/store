@@ -1,7 +1,8 @@
+import type { StoreCommit } from "./types.js";
 import type {
-  EqualityFn, Listener, Selector, SelectorListener, Snapshot, StoreCommit, Unsubscribe,
-} from "./types.js";
-import { createDisposer } from "./createDisposer.js";
+  EqualityFn, Listener, Selector, SelectorListener, Snapshot, Unsubscribe,
+} from "../shared/index.js";
+import { createDisposer } from "../shared/index.js";
 
 export type Registration<Value> = {
   readonly active: boolean;

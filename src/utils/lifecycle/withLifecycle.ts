@@ -1,4 +1,4 @@
-import type { ReadableStore, SubscribableStore, SubscribeArguments } from "../../core/index.js";
+import type { ReadableStore, SubscribableStore, SubscribeArguments } from "../../shared/index.js";
 import { LifecycleController } from "./LifecycleController.js";
 import type { LifecycleStart } from "./LifecycleController.js";
 

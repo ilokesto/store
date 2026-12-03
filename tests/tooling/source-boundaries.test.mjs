@@ -19,7 +19,7 @@ test('source directories: all modules -> define a public index', async () => {
   }
 });
 
-test('source imports: cross-directory dependencies -> use public indexes without reversing core dependencies', async () => {
+test('source imports: cross-directory dependencies -> use public indexes without reversing shared/core dependencies', async () => {
   const files = (await readdir(root, { recursive: true }))
     .filter(file => file.endsWith('.ts'));
 
@@ -42,6 +42,8 @@ test('source imports: cross-directory dependencies -> use public indexes without
       const toLayer = path.relative(root, target).split(path.sep)[0];
       assert.ok(fromLayer !== 'core' || toLayer !== 'utils',
         `${file} introduces a core-to-utils dependency: ${specifier}`);
+      assert.ok(fromLayer !== 'shared' || toLayer === 'shared',
+        `${file} introduces a shared-to-upper-layer dependency: ${specifier}`);
     }
   }
 });

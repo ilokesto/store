@@ -1,4 +1,4 @@
-import type { ReadableStore } from "../../core/index.js";
+import type { ReadableStore } from "../../shared/index.js";
 import type { DisposableStore } from "../lifecycle/index.js";
 
 type FamilyStore = ReadableStore<NonNullable<unknown> | null | undefined>;
