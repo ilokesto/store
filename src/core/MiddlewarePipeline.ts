@@ -1,5 +1,5 @@
 import type { Dispatch, Middleware, MiddlewareOptions, SetStateAction } from "./types.js";
-import { createDisposer } from "./createDisposer.js";
+import { createDisposer } from "../shared/index.js";
 
 /**
  * @description Composes middleware in registration order; a saved continuation keeps its original chain.

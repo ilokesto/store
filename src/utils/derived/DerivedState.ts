@@ -1,4 +1,4 @@
-import type { EqualityFn, Listener, ReadableStore, Snapshot, Unsubscribe } from "../../core/index.js";
+import type { EqualityFn, Listener, ReadableStore, Snapshot, Unsubscribe } from "../../shared/index.js";
 import type { MemoizedSelector } from "./memoizeSelector.js";
 import { memoizeSelector } from "./memoizeSelector.js";
 import { TrackedComputation } from "./TrackedComputation.js";

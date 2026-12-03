@@ -1,4 +1,4 @@
-import type { EqualityFn, Selector, Snapshot } from "../../core/index.js";
+import type { EqualityFn, Selector, Snapshot } from "../../shared/index.js";
 
 /** Controls one selector's bounded, least-recently-used input cache. */
 export interface MemoizeSelectorOptions<T> {

@@ -1,4 +1,5 @@
-import type { SetStateAction, Snapshot, StoreCommit } from "./types.js";
+import type { SetStateAction, StoreCommit } from "./types.js";
+import type { Snapshot } from "../shared/index.js";
 
 /**
  * @description Retains a store's original value and numbers only changes to its current value.

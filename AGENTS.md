@@ -16,7 +16,9 @@ Use Node 24.22.1 and pnpm 12.25.1 from this repository root.
 - Every directory in `src/` owns an `index.ts` with explicit named exports.
   Cross-directory imports and re-exports use the destination directory's
   `index.js`; same-directory implementation imports use direct file paths to
-  avoid circular barrel imports. Core must not depend on utils.
+  avoid circular barrel imports. Shared must not depend on core, utils, or
+  the package root. Core must not depend on utils. Core and utils may depend
+  on shared; public shared types are re-exported through core.
   Internal directory APIs are not additional npm package entry points.
 - Maintain installation, basic usage, and limitations in `README.md` and
   `README.ko.md`. There is no official documentation website.

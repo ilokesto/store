@@ -3,22 +3,24 @@ import { NotificationDispatcher } from "./NotificationDispatcher.js";
 import { StateContainer } from "./StateContainer.js";
 import { SubscriptionRegistry } from "./SubscriptionRegistry.js";
 import type {
-    Listener,
     Middleware,
     MiddlewareOptions,
+    SetOptions,
+    SetStateAction,
+    StoreCommit,
+} from "./types.js";
+import type {
+    Listener,
     ReadableStore,
     Selector,
     SelectorListener,
-    SetOptions,
-    SetStateAction,
     Snapshot,
-    StoreCommit,
     SubscribableStore,
     SubscribeArguments,
     SubscribeOptions,
     Unsubscribe,
     WritableStore,
-} from "./types.js";
+} from "../shared/index.js";
 
 /**
  * @description Framework-neutral state container with synchronous commits and FIFO delivery.

@@ -1,4 +1,4 @@
-import type { ReadableStore, Selector, Snapshot, SubscribableStore, SubscribeArguments, WritableStore } from "../../core/index.js";
+import type { ReadableStore, Selector, Snapshot, SubscribableStore, SubscribeArguments, WritableStore } from "../../shared/index.js";
 import type { DisposableStore } from "../lifecycle/index.js";
 import { withLifecycle } from "../lifecycle/index.js";
 import { DerivedConnection } from "./DerivedConnection.js";

@@ -4,9 +4,10 @@ import {
   hasDeferredNotifications,
   NotificationError,
   runNotifications,
-} from "./scheduling/index.js";
+} from "../shared/index.js";
 import type { Registration, SubscriptionTargets } from "./SubscriptionRegistry.js";
-import type { Snapshot, StoreCommit } from "./types.js";
+import type { StoreCommit } from "./types.js";
+import type { Snapshot } from "../shared/index.js";
 
 type Notification<T> = SubscriptionTargets<T> & {
   readonly state: Snapshot<T>;

@@ -1,4 +1,4 @@
-import type { Selector, Snapshot, WritableStore } from "../../core/index.js";
+import type { Selector, Snapshot, WritableStore } from "../../shared/index.js";
 
 type ParentUpdate<State> = {
   readonly receiver: object;

@@ -228,10 +228,13 @@ pnpm test
 
 `pnpm test`는 한 번 빌드한 뒤 `test:unit`, `test:types`, `test:tooling`을 실행합니다. 테스트는 `tests/unit`, `tests/types`, `tests/tooling`에 모여 있으며 빌드 결과는 `dist/`에 생성됩니다.
 
-`src/core`는 상태, 구독, 미들웨어, 공통 스케줄링을 담당합니다.
-`src/utils`는 코어 계약을 조합하며 코어는 유틸리티에 의존하지 않습니다.
+`src/shared`는 내부 스케줄러, 해제 핸들, 공통 구조적 타입을 담당합니다.
+`src/core`는 상태, 구독, 미들웨어, 공개 배치 함수를 담당합니다.
+`src/utils`는 코어 계약을 조합합니다. shared는 코어와 유틸리티에 의존하지 않으며
+코어는 유틸리티에 의존하지 않습니다.
 루트 진입점은 코어만, `src/utils/index.ts`는 유틸리티만 공개합니다.
-내부 구현 경로는 공개 패키지 하위 경로가 아닙니다.
+외부에 필요한 shared 타입은 코어에서 재export하며 shared 자체와 다른 내부 구현 경로는
+공개 패키지 하위 경로가 아닙니다.
 
 마이그레이션 이력을 보존하세요.
 PR에서는 Verify를 실행하고 main 변경 시 Changesets 릴리스 PR을 생성·갱신합니다.

@@ -1,4 +1,4 @@
-import { runBatch } from "./scheduler.js";
+import { runBatch } from "../shared/index.js";
 
 /**
  * @description Coalesces ordinary notifications until the outermost synchronous callback ends.

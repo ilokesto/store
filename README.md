@@ -234,10 +234,13 @@ pnpm test
 
 `pnpm test` builds once and runs `test:unit`, `test:types`, and `test:tooling`. Tests live under `tests/unit`, `tests/types`, and `tests/tooling`. Build output goes to `dist/`.
 
-`src/core` owns state, subscriptions, middleware, and shared scheduling.
-`src/utils` composes those contracts; core never imports utilities. The root
+`src/shared` owns the internal scheduler, disposer and common structural types.
+`src/core` owns state, subscriptions, middleware, and the public batch function.
+`src/utils` composes those contracts. Shared never imports core or utilities,
+and core never imports utilities. The root
 entry point exposes core only, and `src/utils/index.ts` exposes utilities.
-Implementation paths are not public package subpaths.
+Shared types exposed to consumers are re-exported via core; shared itself and
+other implementation paths are not public package subpaths.
 
 Keep migration history intact. Pull requests run Verify; main updates create or
 refresh the Changesets release PR. Merging
