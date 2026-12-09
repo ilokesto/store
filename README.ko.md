@@ -164,7 +164,30 @@ store.getState(); // 3
 | `Store.batch()` | `@ilokesto/store` | 동기 쓰기의 일반 알림을 합칩니다. 커밋 관찰자는 개별 커밋을 받습니다. |
 | `derived` | `@ilokesto/store/utils` | 하나 이상의 스토어에서 지연 계산되는 읽기 전용 뷰를 만들며, 단일 쓰기 가능한 원본에 불변 방식으로 값을 반영할 수도 있습니다. |
 | `withLifecycle` | `@ilokesto/store/utils` | 첫 구독에 리소스를 획득하고 마지막 구독 해제에 정리합니다. |
-| `createStoreFamily` | `@ilokesto/store/utils` | 키별로 스토어를 캐싱하고 명시적으로 제거·정리합니다. |
+| `StoreFamily` | `@ilokesto/store/utils` | 키별 스토어 패밀리를 생성하고 명시적으로 제거·정리합니다. |
+
+`new StoreFamily(factory, options?)`로 생성합니다. 생성 함수는 요청한 키를
+전달받으며, 해당 키에 캐시된 인스턴스가 없을 때만 실행됩니다.
+
+```ts
+import { Store } from '@ilokesto/store';
+import { StoreFamily } from '@ilokesto/store/utils';
+
+const counters = new StoreFamily((id: string) => new Store({ id, count: 0 }));
+const first = counters.get('apple');
+counters.get('apple') === first; // true
+counters.remove('apple');
+counters.get('apple') === first; // false
+counters.dispose();
+```
+
+마이그레이션: `createStoreFamily(factory, options)`를
+`new StoreFamily(factory, options)`로 바꾸세요. 기존 생성 함수 export는
+제거되므로 하위 호환되지 않는 API 변경입니다. `StoreFamily`는 기존 구조적
+인터페이스를 대신해 생성자와 인스턴스 타입을 함께 제공합니다.
+키 비교, 콜백과 정리 동작은 유지합니다. 항목을 제거하면 Family의 참조를
+해제하고 인스턴스에 `dispose()`가 있으면 호출합니다. 외부에서 참조하는
+일반 `Store`는 계속 사용할 수 있습니다.
 
 소유한 뷰와 스토어 패밀리가 더 이상 필요하지 않으면 `dispose()`를 호출하세요.
 코어 진입점의 `ReadableStore<T>`, `WritableStore<T>`, `SubscribableStore<T>`와

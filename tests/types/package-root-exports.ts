@@ -2,7 +2,7 @@ import { expectTypeOf } from "vitest";
 
 expectTypeOf<keyof typeof import("@ilokesto/store")>().toEqualTypeOf<"Store" | "batch">();
 expectTypeOf<keyof typeof import("@ilokesto/store/utils")>()
-  .toEqualTypeOf<"derived" | "createStoreFamily" | "withLifecycle">();
+  .toEqualTypeOf<"derived" | "StoreFamily" | "withLifecycle">();
 expectTypeOf<"setState" extends keyof import("@ilokesto/store").Store<number> ? true : false>().toEqualTypeOf<false>();
 expectTypeOf<keyof import("@ilokesto/store").Store<number>>().toEqualTypeOf<
   "getState" | "getInitialState" | "getCommitSequence" | "subscribeCommit" |
@@ -12,8 +12,8 @@ expectTypeOf<"setState" extends keyof import("@ilokesto/store").WritableStore<nu
 
 export { batch, Store } from "@ilokesto/store";
 export {
-    createStoreFamily,
     derived,
+    StoreFamily,
     withLifecycle
 } from "@ilokesto/store/utils";
 
@@ -42,7 +42,6 @@ export type {
     LifecycleScope,
     LifecycleStart,
     SourceValues,
-    StoreFamily,
     StoreFamilyOptions
 } from "@ilokesto/store/utils";
 

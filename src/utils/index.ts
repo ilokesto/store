@@ -1,10 +1,10 @@
 export { derived } from "./derived/index.js";
 export type { DerivedOptions, SourceValues } from "./derived/index.js";
-export { createStoreFamily } from "./store-family/index.js";
-export type { StoreFamily, StoreFamilyOptions } from "./store-family/index.js";
 export { withLifecycle } from "./lifecycle/index.js";
 export type {
-  DisposableStore,
-  LifecycleScope,
-  LifecycleStart,
+    DisposableStore,
+    LifecycleScope,
+    LifecycleStart
 } from "./lifecycle/index.js";
+export { StoreFamily } from "./store-family/index.js";
+export type { StoreFamilyOptions } from "./store-family/index.js";

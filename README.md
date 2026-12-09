@@ -169,7 +169,30 @@ references after unsubscription or disposal of their owning view.
 | `Store.batch()` | `@ilokesto/store` | Coalesce ordinary notifications during synchronous writes; commit observers still receive each commit. |
 | `derived` | `@ilokesto/store/utils` | Compute a lazy readable from one or more stores, optionally with immutable write-back to a single writable source. |
 | `withLifecycle` | `@ilokesto/store/utils` | Acquire resources on the first subscription and release them after the last. |
-| `createStoreFamily` | `@ilokesto/store/utils` | Cache stores by key with explicit removal and disposal. |
+| `StoreFamily` | `@ilokesto/store/utils` | Construct a keyed store family with explicit removal and disposal. |
+
+Create a family with `new StoreFamily(factory, options?)`. The factory receives
+the requested key and runs only when that key has no cached instance.
+
+```ts
+import { Store } from '@ilokesto/store';
+import { StoreFamily } from '@ilokesto/store/utils';
+
+const counters = new StoreFamily((id: string) => new Store({ id, count: 0 }));
+const first = counters.get('apple');
+counters.get('apple') === first; // true
+counters.remove('apple');
+counters.get('apple') === first; // false
+counters.dispose();
+```
+
+Migration: replace `createStoreFamily(factory, options)` with
+`new StoreFamily(factory, options)`. The factory export has been removed;
+this is a breaking API change. `StoreFamily` is now both the constructor and
+the instance type, replacing the previous structural interface.
+Key identity, callbacks and cleanup behavior are unchanged. Removal releases
+the family's reference and calls an entry's `dispose()` when present; ordinary
+`Store` instances retained elsewhere remain usable.
 
 Dispose owned views and store families when they are no longer needed.
 Import independent `ReadableStore<T>`, `WritableStore<T>`, and
