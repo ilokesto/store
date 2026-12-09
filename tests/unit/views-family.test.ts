@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import { batch, Store } from "../../src/index";
 import type { Middleware, ReadableStore, SubscribableStore } from "../../src/index";
-import { createStoreFamily, derived, withLifecycle } from "../../src/utils/index";
-import type { DisposableStore, StoreFamily } from "../../src/utils/index";
+import { derived, StoreFamily, withLifecycle } from "../../src/utils/index";
+import type { DisposableStore } from "../../src/utils/index";
 
 describe("derived writable views", () => {
   it("derived: nested immutable writes -> parent middleware and untouched references are preserved", () => {
@@ -238,10 +238,10 @@ describe("derived writable views", () => {
   });
 });
 
-describe("createStoreFamily", () => {
-  it("createStoreFamily: primitive and object keys -> caches by SameValueZero and reference identity", () => {
+describe("StoreFamily", () => {
+  it("StoreFamily: primitive and object keys -> caches by SameValueZero and reference identity", () => {
     const create = vi.fn((key: unknown) => new Store(key));
-    const family = createStoreFamily(create);
+    const family = new StoreFamily(create);
     const object = { id: 1 };
 
     expect(family.get(object)).toBe(family.get(object));
@@ -254,9 +254,9 @@ describe("createStoreFamily", () => {
     family.dispose();
   });
 
-  it("createStoreFamily: remove and clear -> callbacks run once and lookups create fresh instances", () => {
+  it("StoreFamily: remove and clear -> callbacks run once and lookups create fresh instances", () => {
     const events: string[] = [];
-    const family = createStoreFamily((key: string) => new Store(key), {
+    const family = new StoreFamily((key: string) => new Store(key), {
       onCreate: (_instance, key) => events.push(`create:${key}`),
       onRemove: (_instance, key) => events.push(`remove:${key}`),
     });
@@ -275,11 +275,11 @@ describe("createStoreFamily", () => {
     family.dispose();
   });
 
-  it("createStoreFamily: active derived entries removed in batch -> resources and pending deliveries release", () => {
+  it("StoreFamily: active derived entries removed in batch -> resources and pending deliveries release", () => {
     const parent = new Store({ count: 0 });
     const cleanup = vi.fn();
     const input = withLifecycle(parent, () => cleanup);
-    const family = createStoreFamily((_key: string) => derived(input, state => state.count));
+    const family = new StoreFamily((_key: string) => derived(input, state => state.count));
     const instance = family.get("one");
     const listener = vi.fn();
     const stop = instance.subscribe(listener);
@@ -298,10 +298,10 @@ describe("createStoreFamily", () => {
     input.dispose();
   });
 
-  it("createStoreFamily: disposal fails -> all entries and removal callbacks still release", () => {
+  it("StoreFamily: disposal fails -> all entries and removal callbacks still release", () => {
     const cleanup = vi.fn();
     const removed = vi.fn();
-    const family = createStoreFamily((key: string) => ({
+    const family = new StoreFamily((key: string) => ({
       ...withLifecycle(new Store(key), () => undefined),
       dispose() {
         cleanup(key);
@@ -320,11 +320,11 @@ describe("createStoreFamily", () => {
     expect(() => { family.dispose(); family.clear(); }).not.toThrow();
   });
 
-  it("createStoreFamily: onCreate fails -> new instance is removed and disposed before retry", () => {
+  it("StoreFamily: onCreate fails -> new instance is removed and disposed before retry", () => {
     const cleanup = vi.fn();
     const removed = vi.fn();
     let fail = true;
-    const family = createStoreFamily((key: string) => ({
+    const family = new StoreFamily((key: string) => ({
       ...withLifecycle(new Store(key), () => undefined),
       dispose: cleanup,
     }), {
@@ -342,10 +342,10 @@ describe("createStoreFamily", () => {
     family.dispose();
   });
 
-  it("createStoreFamily: reentrant callback lookup -> cached entry is visible before onCreate", () => {
+  it("StoreFamily: reentrant callback lookup -> cached entry is visible before onCreate", () => {
     const observed: unknown[] = [];
     const family: StoreFamily<string, Store<string>> =
-      createStoreFamily((key: string) => new Store(key), {
+      new StoreFamily((key: string) => new Store(key), {
         onCreate: (instance, key) => observed.push(family.get(key) === instance),
       });
 
@@ -355,10 +355,10 @@ describe("createStoreFamily", () => {
     family.dispose();
   });
 
-  it("createStoreFamily: clear cleanup recreates key -> new ownership survives the snapshot clear", () => {
+  it("StoreFamily: clear cleanup recreates key -> new ownership survives the snapshot clear", () => {
     let recreate = true;
     const family: StoreFamily<string, Store<string>> =
-      createStoreFamily((key: string) => new Store(key), {
+      new StoreFamily((key: string) => new Store(key), {
         onRemove: (_instance, key) => {
           if (recreate) {
             recreate = false;
@@ -375,10 +375,10 @@ describe("createStoreFamily", () => {
     family.dispose();
   });
 
-  it("createStoreFamily: recursive factory and factory failure -> no partial entries and retry works", () => {
+  it("StoreFamily: recursive factory and factory failure -> no partial entries and retry works", () => {
     let recurse = true;
     const family: StoreFamily<string, Store<string>> =
-      createStoreFamily((key: string) => recurse ? family.get(key) : new Store(key));
+      new StoreFamily((key: string) => recurse ? family.get(key) : new Store(key));
 
     expect(() => family.get("one")).toThrow("Recursive");
 
@@ -388,10 +388,10 @@ describe("createStoreFamily", () => {
     family.dispose();
   });
 
-  it("createStoreFamily: factory disposes its family -> newly returned instance is still released", () => {
+  it("StoreFamily: factory disposes its family -> newly returned instance is still released", () => {
     const cleanup = vi.fn();
     const family: StoreFamily<string, ReadableStore<string> & DisposableStore> =
-      createStoreFamily((key: string) => {
+      new StoreFamily((key: string) => {
         family.dispose();
         return { ...withLifecycle(new Store(key), () => undefined), dispose: cleanup };
       });
@@ -403,10 +403,10 @@ describe("createStoreFamily", () => {
     expect(() => family.get("one")).toThrow();
   });
 
-  it("createStoreFamily: onCreate disposes its family -> lookup cannot return a disposed instance", () => {
+  it("StoreFamily: onCreate disposes its family -> lookup cannot return a disposed instance", () => {
     const cleanup = vi.fn();
     const family: StoreFamily<string, ReadableStore<string> & DisposableStore> =
-      createStoreFamily((key: string) => ({
+      new StoreFamily((key: string) => ({
         ...withLifecycle(new Store(key), () => undefined),
         dispose: cleanup,
       }), { onCreate: () => family.dispose() });

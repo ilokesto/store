@@ -1,8 +1,8 @@
 import { expectTypeOf } from "vitest";
 import { Store } from "../../src/index";
 import type { Listener, ReadableStore, SubscribableStore, Unsubscribe, WritableStore } from "../../src/index";
-import { createStoreFamily, derived } from "../../src/utils/index";
-import type { DisposableStore, StoreFamily } from "../../src/utils/index";
+import { derived, StoreFamily } from "../../src/utils/index";
+import type { DisposableStore } from "../../src/utils/index";
 
 const parent = new Store({ user: { name: "Ada" }, count: 1 });
 const name = derived(parent, state => {
@@ -75,7 +75,7 @@ const id = derived(nullable, state => state?.id,
   (_state, id) => id === undefined ? null : { id });
 expectTypeOf(id).toEqualTypeOf<ReadableStore<number | undefined> & SubscribableStore<number | undefined> & WritableStore<number | undefined> & DisposableStore>();
 
-const family = createStoreFamily((key: { id: number }) => new Store({ id: key.id }), {
+const family = new StoreFamily((key: { id: number }) => new Store({ id: key.id }), {
   onCreate(instance, key) {
     expectTypeOf(instance).toEqualTypeOf<Store<{ id: number }>>();
     expectTypeOf(key).toEqualTypeOf<{ id: number }>();
@@ -93,12 +93,12 @@ expectTypeOf(family.remove({ id: 1 })).toEqualTypeOf<boolean>();
 expectTypeOf(family.has({ id: 1 })).toEqualTypeOf<boolean>();
 expectTypeOf(family.size).toEqualTypeOf<number>();
 
-const readOnlyFamily = createStoreFamily((key: string): ReadableStore<string> => ({
+const readOnlyFamily = new StoreFamily((key: string): ReadableStore<string> => ({
   getState: () => key,
   getInitialState: () => key,
 }));
 expectTypeOf(readOnlyFamily.get("one")).toEqualTypeOf<ReadableStore<string>>();
 expectTypeOf(readOnlyFamily).toExtend<DisposableStore>();
 
-const views = createStoreFamily((key: string) => derived(parent, state => state.user.name + key));
+const views = new StoreFamily((key: string) => derived(parent, state => state.user.name + key));
 expectTypeOf(views.get("one")).toEqualTypeOf<ReadableStore<string> & SubscribableStore<string> & DisposableStore>();

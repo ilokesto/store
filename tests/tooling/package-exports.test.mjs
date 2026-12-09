@@ -6,8 +6,16 @@ import * as utils from '@ilokesto/store/utils';
 test('package exports: core and utils entry points -> expose disjoint public APIs', () => {
   assert.deepEqual(Object.keys(core).sort(), ['Store', 'batch']);
   assert.deepEqual(Object.keys(utils).sort(), [
-    'createStoreFamily', 'derived', 'withLifecycle',
+    'StoreFamily', 'derived', 'withLifecycle',
   ]);
+  const family = new utils.StoreFamily(key => new core.Store(key));
+  try {
+    const first = family.get('one');
+    assert.equal(first.getState(), 'one');
+    assert.equal(family.get('one'), first);
+  } finally {
+    family.dispose();
+  }
 });
 
 test('package exports: internal paths -> reject direct imports', async () => {
